@@ -21,7 +21,7 @@ def windows_command(tools):
     if len(versions) != 1:
         raise FileNotFoundError("Bundled Windows-MCP Python runtime is missing.")
     return [str(versions[0]), require_file(root / "windows-mcp" / "windows_mcp_launcher.py"),
-            "serve", "--tools", ",".join(tools)]
+            "serve", "--tools", ",".join(tools), "--no-control"]
 
 
 def browser_command():
