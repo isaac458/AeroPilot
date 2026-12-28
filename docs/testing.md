@@ -6,6 +6,12 @@ The skipped test requires a native Windows HWND. A separate run with Qt's Window
 
 The bundled Windows-MCP and Playwright MCP servers initialized on the build machine. Playwright opened `https://example.com`. The staged runtimes also passed with Python and Node.js absent from PATH. This does not establish behavior on a clean Windows installation.
 
+## Installer upgrade
+
+The full installer upgrade was attempted on the build machine but stopped with Inno Setup exit code 5. Its log reported `There is not enough space on the disk.` Settings preservation could not be verified with the full installer.
+
+A separate reduced installer fixture using the same Inno Setup script successfully installed the older and newer versions in sequence. The test settings remained byte-for-byte unchanged and loaded successfully. This fixture did not include the complete runtime payload. The full installer upgrade still needs verification with sufficient disk space.
+
 ## Initial failures
 
 | Area | Finding and resolution |

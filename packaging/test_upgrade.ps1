@@ -3,7 +3,9 @@ param(
     [Parameter(Mandatory)][string]$LegacySource,
     [Parameter(Mandatory)][string]$Setup,
     [Parameter(Mandatory)][string]$Python,
-    [Parameter(Mandatory)][string]$Report
+    [Parameter(Mandatory)][string]$Report,
+    [string]$LegacySetup,
+    [switch]$CompressedTest
 )
 $ErrorActionPreference = 'Stop'
 $Registration = @(
@@ -19,17 +21,30 @@ if (-not $Compiler) { $Compiler = Join-Path $env:LOCALAPPDATA 'Programs\Inno Set
 if (-not (Test-Path -LiteralPath $Compiler)) { throw 'Inno Setup compiler was not found.' }
 $TestRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('AeroPilot-upgrade-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $TestRoot | Out-Null
+if ($CompressedTest) {
+    & compact.exe /C /I /Q $TestRoot | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not enable compression for the test directory.' }
+}
 $InstallDir = Join-Path $TestRoot 'app'
 $Profile = Join-Path $TestRoot 'profile'
 $Settings = Join-Path $Profile 'AeroPilot\settings.json'
 $Result = [ordered]@{ legacyInstalled = $false; newerInstalled = $false; settingsPreserved = $false; settingsLoaded = $false; uninstalled = $false }
 $PreviousLocalAppData = $env:LOCALAPPDATA
+$PreviousTemp = $env:TEMP
+$PreviousTmp = $env:TMP
 try {
-    & $Compiler "/DAppDist=$LegacyAppDist" "/DOutputRoot=$TestRoot" '/DReleaseVersion=0.3.3' '/DReleaseNumeric=0.3.3.0' '/DOutputName=Legacy-Setup' (Join-Path $PSScriptRoot 'AeroPilot.iss') | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'Legacy installer compilation failed.' }
+    if (-not $LegacySetup) {
+        & $Compiler "/DAppDist=$LegacyAppDist" "/DOutputRoot=$TestRoot" '/DReleaseVersion=0.3.3' '/DReleaseNumeric=0.3.3.0' '/DOutputName=Legacy-Setup' (Join-Path $PSScriptRoot 'AeroPilot.iss') | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Legacy installer compilation failed.' }
+        $LegacySetup = Join-Path $TestRoot 'Legacy-Setup.exe'
+    }
     $env:LOCALAPPDATA = $Profile
+    if ($CompressedTest) {
+        $env:TEMP = $TestRoot
+        $env:TMP = $TestRoot
+    }
     $Arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /DIR="' + $InstallDir + '"'
-    $Old = Start-Process -FilePath (Join-Path $TestRoot 'Legacy-Setup.exe') -ArgumentList $Arguments -Wait -PassThru
+    $Old = Start-Process -FilePath $LegacySetup -ArgumentList $Arguments -Wait -PassThru
     $Result.legacyInstalled = ($Old.ExitCode -eq 0) -and (Test-Path -LiteralPath (Join-Path $InstallDir 'AeroPilot.exe'))
     if (-not $Result.legacyInstalled) { throw 'Legacy installation failed.' }
     $env:AP_UPGRADE_SETTINGS = $Settings
@@ -39,9 +54,9 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Could not create the test settings.' }
     } finally { Pop-Location }
     $Before = (Get-FileHash -LiteralPath $Settings -Algorithm SHA256).Hash
-    $New = Start-Process -FilePath $Setup -ArgumentList $Arguments -Wait -PassThru
+    $New = Start-Process -FilePath $Setup -ArgumentList ($Arguments + ' /LOG="' + (Join-Path $TestRoot 'new-install.log') + '"') -Wait -PassThru
     $Result.newerInstalled = ($New.ExitCode -eq 0) -and (Test-Path -LiteralPath (Join-Path $InstallDir 'AeroPilot.exe'))
-    if (-not $Result.newerInstalled) { throw 'New installation failed.' }
+    if (-not $Result.newerInstalled) { throw "New installation failed with exit code $($New.ExitCode). See the test directory log." }
     $Result.settingsPreserved = (Get-FileHash -LiteralPath $Settings -Algorithm SHA256).Hash -eq $Before
     Push-Location (Split-Path $PSScriptRoot -Parent)
     try {
@@ -50,6 +65,8 @@ try {
     } finally { Pop-Location }
 } finally {
     $env:LOCALAPPDATA = $PreviousLocalAppData
+    $env:TEMP = $PreviousTemp
+    $env:TMP = $PreviousTmp
     $Uninstaller = Join-Path $InstallDir 'unins000.exe'
     if (Test-Path -LiteralPath $Uninstaller) {
         $Uninstall = Start-Process -FilePath $Uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
