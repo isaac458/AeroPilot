@@ -2,6 +2,7 @@ param(
     [string]$BuildRoot = (Join-Path $env:LOCALAPPDATA 'AeroPilotBuild'),
     [string]$ReleaseRoot = (Join-Path (Split-Path $PSScriptRoot -Parent) 'release'),
     [string]$Python = (Join-Path (Split-Path $PSScriptRoot -Parent) '.venv\Scripts\python.exe'),
+    [switch]$ReuseApp,
     [switch]$RequireInstaller
 )
 $ErrorActionPreference = 'Stop'
@@ -14,14 +15,21 @@ if (-not (Test-Path -LiteralPath (Join-Path $Runtime 'versions.json'))) {
 $Dist = Join-Path $BuildRoot 'dist'
 $Work = Join-Path $BuildRoot 'work'
 New-Item -ItemType Directory -Force -Path $Dist, $Work, $ReleaseRoot | Out-Null
-& $Python (Join-Path $PSScriptRoot 'make_icon.py')
-if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed.' }
-& $Python -m PyInstaller --noconfirm --distpath $Dist --workpath $Work (Join-Path $PSScriptRoot 'AeroPilot.spec')
-if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed.' }
 $AppDist = Join-Path $Dist 'AeroPilot'
 $RuntimeDest = Join-Path $AppDist '_runtime'
-& robocopy.exe $Runtime $RuntimeDest /E /XD __pycache__ /XF '*.pyc' /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { throw 'Copying bundled runtimes failed.' }
+if (-not $ReuseApp) {
+    & $Python (Join-Path $PSScriptRoot 'make_icon.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed.' }
+    & $Python -m PyInstaller --noconfirm --distpath $Dist --workpath $Work (Join-Path $PSScriptRoot 'AeroPilot.spec')
+    if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed.' }
+    & robocopy.exe $Runtime $RuntimeDest /E /XD __pycache__ .links /XF '*.pyc' /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw 'Copying bundled runtimes failed.' }
+}
+if (-not (Test-Path -LiteralPath (Join-Path $AppDist 'AeroPilot.exe'))) { throw 'Built application not found.' }
+$BrowserLinks = Join-Path $RuntimeDest 'browsers\.links'
+if (Test-Path -LiteralPath $BrowserLinks) {
+    Get-ChildItem -LiteralPath $BrowserLinks -File -Force | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+}
 $Report = Join-Path $ReleaseRoot 'startup-check.json'
 $Process = Start-Process -FilePath (Join-Path $AppDist 'AeroPilot.exe') -ArgumentList @('--self-test', ('"' + $Report + '"')) -Wait -PassThru
 if ($Process.ExitCode -ne 0) { throw "Bundled startup check failed. See $Report" }
