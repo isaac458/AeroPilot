@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+from urllib.error import URLError
 
 from app.updates import DAY, claim_daily_check, find_update, version_key
 
@@ -45,3 +47,23 @@ class UpdateTests(unittest.TestCase):
         def unexpected(*args, **kwargs):
             self.fail("Unexpected network request")
         self.assertIsNone(find_update("", opener=unexpected))
+
+    def test_offline_check_finishes_without_a_release(self):
+        from ui.update_check import UpdateChecker
+
+        checker = UpdateChecker()
+        results = []
+        checker.finished.connect(lambda result, manual: results.append((result, manual)))
+
+        class ImmediateThread:
+            def __init__(self, target, **kwargs):
+                self.target = target
+
+            def start(self):
+                self.target()
+
+        with patch("ui.update_check.find_update", side_effect=URLError("offline")), \
+                patch("ui.update_check.threading.Thread", ImmediateThread):
+            self.assertTrue(checker.check(manual=True))
+        self.assertEqual(results, [(("offline", None), True)])
+        self.assertFalse(checker.busy)
