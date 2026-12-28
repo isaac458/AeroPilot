@@ -8,7 +8,7 @@ The bundled Windows-MCP and Playwright MCP servers initialized on the build mach
 
 ## Installer upgrade
 
-The full installer upgrade was attempted on the build machine but stopped with Inno Setup exit code 5. Its log reported `There is not enough space on the disk.` Settings preservation could not be verified with the full installer.
+The first full installer upgrade attempt stopped with Inno Setup exit code 5 because the disk was full. After freeing space, the full installer upgrade passed on the build machine. The older and newer installers both completed, the settings remained byte-for-byte unchanged, the new settings loader read them successfully, and the test installation was uninstalled.
 
 A separate reduced installer fixture using the same Inno Setup script successfully installed the older and newer versions in sequence. The test settings remained byte-for-byte unchanged and loaded successfully. This fixture did not include the complete runtime payload. The full installer upgrade still needs verification with sufficient disk space.
 
