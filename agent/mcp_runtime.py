@@ -264,7 +264,8 @@ class Server:
         command = command or default_server_command()
         self.proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
-                                     env=dict(os.environ, ANONYMIZED_TELEMETRY="false"))
+                                     env=dict(os.environ, ANONYMIZED_TELEMETRY="false"),
+                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.lines, self.next_id = queue.Queue(), 0
         self.errors = collections.deque(maxlen=20)  # last stderr lines, logged if it dies
         self._error_reader = threading.Thread(target=self._read_errors, daemon=True)
