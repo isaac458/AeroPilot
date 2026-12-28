@@ -21,8 +21,8 @@ class WordDiscoveryTests(unittest.TestCase):
                 for name in ("Word", "Microsoft Word", "MS Word", "WINWORD", "WINWORD.EXE"):
                     driver.launch_app(name)
                 self.assertEqual(popen.call_count, 5)
-                self.assertEqual(popen.call_args.args[0], [str(exe)])
-                self.assertEqual(popen.call_args.kwargs["cwd"], str(exe.parent))
+                self.assertEqual(popen.call_args.args[0], [str(exe.resolve())])
+                self.assertEqual(popen.call_args.kwargs["cwd"], str(exe.resolve().parent))
 
     def test_standard_installation_location_is_discovered(self):
         with tempfile.TemporaryDirectory() as folder:
