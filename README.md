@@ -50,6 +50,7 @@ The optional startup update check requests public GitHub release metadata at mos
 - Live voice requires Gemini. Local Whisper needs a separately supplied model and is not included in the packaged build.
 - Provider availability and charges vary. Clean Windows interactive validation is required before release.
 - Blender has not been tested on a real installation.
+- A native Windows capture-exclusion test failed on the build machine. See [test results](docs/testing.md).
 
 ## Architecture
 

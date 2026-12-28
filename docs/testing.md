@@ -1,6 +1,8 @@
 # Test results
 
-Windows build-machine tests ran with Qt offscreen. The full unittest run completed with 560 tests and one pre-existing skip. Pytest reported 567 passed and one skipped.
+Windows build-machine tests ran with Qt offscreen. The full unittest run completed with 561 tests and one pre-existing skip. Pytest reported 568 passed and one skipped.
+
+The skipped test requires a native Windows HWND. A separate run with Qt's Windows platform failed because capture exclusion returned false. The run also reported Windows exception `0x8001010d`. The cause remains unverified. Review this failure before release.
 
 The bundled Windows-MCP and Playwright MCP servers initialized on the build machine. Playwright opened `https://example.com`. The staged runtimes also passed with Python and Node.js absent from PATH. This does not establish behavior on a clean Windows installation.
 

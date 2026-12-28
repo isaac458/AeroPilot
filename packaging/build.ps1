@@ -3,6 +3,7 @@ param(
     [string]$ReleaseRoot = (Join-Path (Split-Path $PSScriptRoot -Parent) 'release'),
     [string]$Python = (Join-Path (Split-Path $PSScriptRoot -Parent) '.venv\Scripts\python.exe'),
     [switch]$ReuseApp,
+    [switch]$ReusePortable,
     [switch]$RequireInstaller
 )
 $ErrorActionPreference = 'Stop'
@@ -35,9 +36,15 @@ $Report = Join-Path $ReleaseRoot 'startup-check.json'
 $Process = Start-Process -FilePath (Join-Path $AppDist 'AeroPilot.exe') -ArgumentList @('--self-test', ('"' + $Report + '"')) -Wait -PassThru
 if ($Process.ExitCode -ne 0) { throw "Bundled startup check failed. See $Report" }
 $Zip = Join-Path $ReleaseRoot 'AeroPilot-Portable.zip'
-if (Test-Path -LiteralPath $Zip) { Remove-Item -LiteralPath $Zip }
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory($AppDist, $Zip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+if ($ReusePortable) {
+    if (-not (Test-Path -LiteralPath $Zip) -or (Get-Item -LiteralPath $Zip).Length -eq 0) {
+        throw 'The portable archive is missing or empty.'
+    }
+} else {
+    if (Test-Path -LiteralPath $Zip) { Remove-Item -LiteralPath $Zip }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($AppDist, $Zip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+}
 & $Python (Join-Path $PSScriptRoot 'source_archive.py') (Join-Path $ReleaseRoot 'AeroPilot-Source.zip')
 if ($LASTEXITCODE -ne 0) { throw 'Source archive creation failed.' }
 $Compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1
