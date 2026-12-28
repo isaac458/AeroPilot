@@ -30,6 +30,7 @@ $BrowserLinks = Join-Path $RuntimeDest 'browsers\.links'
 if (Test-Path -LiteralPath $BrowserLinks) {
     Get-ChildItem -LiteralPath $BrowserLinks -File -Force | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
 }
+& (Join-Path $PSScriptRoot 'clean-runtime.ps1') -RuntimeDirectory $RuntimeDest
 $Report = Join-Path $ReleaseRoot 'startup-check.json'
 $Process = Start-Process -FilePath (Join-Path $AppDist 'AeroPilot.exe') -ArgumentList @('--self-test', ('"' + $Report + '"')) -Wait -PassThru
 if ($Process.ExitCode -ne 0) { throw "Bundled startup check failed. See $Report" }

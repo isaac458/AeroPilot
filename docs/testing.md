@@ -2,7 +2,7 @@
 
 Windows build-machine tests ran with Qt offscreen. The full unittest run completed with 560 tests and one pre-existing skip. Pytest reported 567 passed and one skipped.
 
-The bundled Windows-MCP and Playwright MCP servers initialized on the build machine. Playwright opened `https://example.com`. This does not establish behavior on a clean Windows installation.
+The bundled Windows-MCP and Playwright MCP servers initialized on the build machine. Playwright opened `https://example.com`. The staged runtimes also passed with Python and Node.js absent from PATH. This does not establish behavior on a clean Windows installation.
 
 ## Initial failures
 
