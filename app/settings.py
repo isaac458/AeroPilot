@@ -70,6 +70,7 @@ class Settings:
     compact_on_start: bool = True
     recover_conversation: bool = False
     check_updates_on_startup: bool = True
+    language: str = "en"  # "en" or "ar"
     settings_revision: int = 1
 
     @classmethod

@@ -609,7 +609,7 @@ class LiveWindow(QWidget):
         target = self.live.target_hwnd if self.live else 0
         dialog = SettingsDialog(self.settings, self.credentials, self.voice_events, target, self)
         item = next((dialog.nav.item(i) for i in range(dialog.nav.count())
-                     if dialog.nav.item(i).text() == page), None)
+                     if dialog.nav.item(i).data(Qt.UserRole) == page), None)
         if item:
             dialog.nav.setCurrentItem(item)
         if dialog.exec() and dialog.result_settings:

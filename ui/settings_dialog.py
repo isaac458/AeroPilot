@@ -178,6 +178,7 @@ class SettingsDialog(QDialog):
         image = {"Appearance": "palette", "Model": "plug", "Models": "cube",
                  "Performance": "gauge", "Profiles": "user"}.get(title, image)
         item = QListWidgetItem(title)
+        item.setData(Qt.UserRole, title)  # the shown text may be translated
         self.nav.addItem(item)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -336,7 +337,7 @@ class SettingsDialog(QDialog):
     def show_models(self):
         """Open the list of models this key can use."""
         for i in range(self.nav.count()):
-            if self.nav.item(i).text() == "Models":
+            if self.nav.item(i).data(Qt.UserRole) == "Models":
                 self.nav.setCurrentRow(i)
         self.model_manager.refresh_models()
 
@@ -364,7 +365,7 @@ class SettingsDialog(QDialog):
         nav = getattr(self, "nav", None)
         if nav is not None:
             for i in range(nav.count()):
-                if nav.item(i).text() in ("Performance", "Profiles"):
+                if nav.item(i).data(Qt.UserRole) in ("Performance", "Profiles"):
                     nav.item(i).setHidden(not on)
         profiles = getattr(self, "profiles_page", None)
         roles = profiles.selections() if profiles else {}
@@ -507,6 +508,12 @@ class SettingsDialog(QDialog):
         self.startup_updates = QCheckBox("Check for updates on startup")
         self.startup_updates.setChecked(s.check_updates_on_startup)
         layout.addWidget(self.startup_updates)
+        self.language = QComboBox()
+        self.language.addItem("English", "en")
+        self.language.addItem("العربية", "ar")
+        self.language.setCurrentIndex(max(0, self.language.findData(s.language)))
+        layout.addWidget(QLabel("Language / اللغة (restart AeroPilot to apply · أعد تشغيل التطبيق)"))
+        layout.addWidget(self.language)
         self.autostart = QCheckBox("Start AeroPilot with Windows")
         self.autostart.setChecked(autostart.is_enabled())
         self.autostart.setEnabled(autostart.available())
@@ -656,6 +663,7 @@ class SettingsDialog(QDialog):
                 (self.provider.currentText(), endpoint, self.model.text().strip()) else {})
         result = replace(self.original, provider=self.provider.currentText(), endpoint=endpoint,
             check_updates_on_startup=self.startup_updates.isChecked(),
+            language=self.language.currentData(),
             model_capabilities=caps,
             provider_profiles=self.profiles_page.profiles, role_profiles=self.profiles_page.selections(),
             fallback_model=self.fallback_model.text().strip(),

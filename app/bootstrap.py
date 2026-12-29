@@ -34,6 +34,8 @@ def run():
         palette.setColor(role, QColor(color))
     app.setPalette(palette)
     settings = Settings.load()
+    from ui.i18n import install as install_language
+    install_language(app, settings.language)
     app.setProperty("reducedMotion", settings.reduced_motion)
     app.setStyleSheet(stylesheet(settings))
     first_run = not SETTINGS_PATH.exists()
