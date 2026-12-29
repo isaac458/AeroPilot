@@ -5,7 +5,7 @@
   #error OutputRoot must point to the release folder
 #endif
 #ifndef ReleaseVersion
-  #define ReleaseVersion "0.4.0-beta.1"
+  #define ReleaseVersion "0.4.1"
 #endif
 #ifndef ReleaseAppId
   #define ReleaseAppId "AeroPilot.Desktop"
@@ -14,7 +14,7 @@
   #define OutputName "AeroPilot-Setup"
 #endif
 #ifndef ReleaseNumeric
-  #define ReleaseNumeric "0.4.0.0"
+  #define ReleaseNumeric "0.4.1.0"
 #endif
 
 [Setup]

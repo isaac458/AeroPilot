@@ -61,7 +61,7 @@ if ($Compiler) {
 } elseif ($RequireInstaller) { throw 'Inno Setup 6 was not found.' }
 else { Write-Warning 'Inno Setup 6 was not found. Installer compilation skipped.' }
 $Notes = @'
-AeroPilot 0.4.0-beta.1 Windows beta
+AeroPilot 0.4.1 Windows beta
 
 Portable: extract the entire ZIP and run AeroPilot\AeroPilot.exe.
 Installer: run AeroPilot-Setup.exe.
