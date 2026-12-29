@@ -38,6 +38,8 @@ def version_key(value):
 class Release:
     version: str
     url: str
+    installer: str = ""
+    digest: str = ""
 
 
 def find_update(repository=RELEASE_REPOSITORY, current=VERSION, opener=urlopen):
@@ -64,8 +66,11 @@ def find_update(repository=RELEASE_REPOSITORY, current=VERSION, opener=urlopen):
                 continue
             if key > best_key:
                 best_key = key
+                asset = next((a for a in item.get("assets") or []
+                              if a.get("name") == "AeroPilot-Setup.exe"), {})
                 best = Release(tag.removeprefix("v"),
-                               f"https://github.com/{repository}/releases/tag/{quote(tag, safe='')}")
+                               f"https://github.com/{repository}/releases/tag/{quote(tag, safe='')}",
+                               asset.get("browser_download_url") or "", asset.get("digest") or "")
         if len(releases) < 100:
             return best
         page += 1
