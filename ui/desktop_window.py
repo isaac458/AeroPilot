@@ -3,7 +3,7 @@
 import logging
 import time
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QMessageBox
 
 from agent import tutor
@@ -11,6 +11,7 @@ from agent.live_agent import ApprovalRequest, LiveAgent
 from agent.session_facade import AgentSessionFacade
 from agent.task_journal import TaskJournal
 from audio.voice import VoiceEvents
+from app import scheduler
 from app.provider_profiles import voice_settings
 from ui.live_window import LiveWindow
 from ui.ask_bar import AskBar
@@ -35,6 +36,25 @@ class DesktopWindow(LiveWindow):
     ask_bar = None
     ask_facade = None
     ask_busy = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._schedule_timer = QTimer(self)
+        self._schedule_timer.timeout.connect(self._run_scheduled)
+        self._schedule_timer.start(20_000)
+
+    def _run_scheduled(self):
+        # Wait, within the grace period, while the user or another task is busy.
+        if self.ask_busy or (self.live and self.live.active):
+            return
+        try:
+            item = scheduler.claim_due()
+        except OSError:
+            return
+        if item:
+            self._open_ask_bar(voice_settings(self.settings))
+            self.ask_bar.text.setText(item["task"])
+            self._run_typed(item["task"])
 
     def _open_ask_bar(self, voice):
         if self.ask_bar is None:

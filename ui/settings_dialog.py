@@ -19,6 +19,7 @@ from providers.registry import PROVIDERS
 from ui.model_manager import ModelManager
 from ui.provider_profiles import ProviderProfilesPage
 from app import autostart
+from ui.schedule_dialog import ScheduleDialog
 from app.provider_profiles import SPEECH_ENGINES, voice_settings
 
 # No model is filled in for the user: they choose one from their provider's list.
@@ -514,6 +515,9 @@ class SettingsDialog(QDialog):
         self.language.setCurrentIndex(max(0, self.language.findData(s.language)))
         layout.addWidget(QLabel("Language / اللغة (restart AeroPilot to apply · أعد تشغيل التطبيق)"))
         layout.addWidget(self.language)
+        schedule = QPushButton("Scheduled tasks…")
+        schedule.clicked.connect(lambda: ScheduleDialog(self).exec())
+        layout.addWidget(schedule)
         self.autostart = QCheckBox("Start AeroPilot with Windows")
         self.autostart.setChecked(autostart.is_enabled())
         self.autostart.setEnabled(autostart.available())

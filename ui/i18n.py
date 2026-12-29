@@ -7,6 +7,13 @@ from PySide6.QtWidgets import (QAbstractButton, QGroupBox, QLabel, QLineEdit,
                                QListWidget, QMenu, QWidget)
 
 AR = {
+    'Scheduled tasks': 'المهام المجدولة',
+    'Scheduled tasks…': 'المهام المجدولة…',
+    'Tasks run every day while AeroPilot is open and the computer is awake.': 'تُنفّذ المهام يوميًا ما دام AeroPilot مفتوحًا والحاسوب غير نائم.',
+    'What should AeroPilot do?': 'ماذا يفعل AeroPilot؟',
+    'Add': 'إضافة',
+    'Delete selected': 'حذف المحدد',
+    'Could not save the task.': 'تعذّر حفظ المهمة.',
     'Observing': 'يراقب',
     'Expand activity controls': 'توسيع أدوات النشاط',
     'Workspace': 'مساحة العمل',
