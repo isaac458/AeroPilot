@@ -18,6 +18,7 @@ from ui.icons import icon, brand_icon
 from providers.registry import PROVIDERS
 from ui.model_manager import ModelManager
 from ui.provider_profiles import ProviderProfilesPage
+from app import autostart
 from app.provider_profiles import SPEECH_ENGINES, voice_settings
 
 # No model is filled in for the user: they choose one from their provider's list.
@@ -506,6 +507,10 @@ class SettingsDialog(QDialog):
         self.startup_updates = QCheckBox("Check for updates on startup")
         self.startup_updates.setChecked(s.check_updates_on_startup)
         layout.addWidget(self.startup_updates)
+        self.autostart = QCheckBox("Start AeroPilot with Windows")
+        self.autostart.setChecked(autostart.is_enabled())
+        self.autostart.setEnabled(autostart.available())
+        layout.addWidget(self.autostart)
         layout.addWidget(note("AeroPilot asks before running a terminal command, and before actions it "
                               "recognizes as deleting, buying, sending, subscribing or installing. It can "
                               "miss some. Other actions run without asking. Stop, Esc twice, or "
@@ -685,6 +690,11 @@ class SettingsDialog(QDialog):
             self.credentials.set(result, self.key.text().strip())
         if self.stt_key.text().strip() and self.stt_key.isEnabled():
             self.credentials.set(voice_settings(result), self.stt_key.text().strip())
+        if self.autostart.isChecked() != autostart.is_enabled():
+            try:
+                autostart.set_enabled(self.autostart.isChecked())
+            except OSError:
+                QMessageBox.warning(self, "Settings", "Windows did not allow changing the startup option.")
         self.result_settings = result
         self.accept()
 

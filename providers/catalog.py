@@ -12,6 +12,18 @@ def _supported(value):
     return value if isinstance(value, bool) else None
 
 
+# speech, picture and embedding models cannot run tasks
+_NOT_FOR_TASKS = {
+    "Gemini": ("-tts", "-image", "embedding", "-live", "native-audio"),
+    "OpenAI": ("tts", "whisper", "transcribe", "embedding", "dall-e", "-image", "moderation",
+               "realtime", "-audio", "sora"),
+}
+
+
+def _runs_tasks(provider, name):
+    return not any(tag in name for tag in _NOT_FOR_TASKS.get(provider, ()))
+
+
 def _model_from_record(provider, row):
     name = row.get("id") or row.get("name") or ""
     if not name:
@@ -81,9 +93,7 @@ def discover_models(provider, endpoint, key="", client=None):
                 data = response.json()
                 rows.extend(r for r in data.get("models", [])
                             if "generateContent" in r.get("supportedGenerationMethods", [])
-                            # speech, picture and embedding models cannot run tasks
-                            and not any(tag in r.get("name", "") for tag in
-                                        ("-tts", "-image", "embedding", "-live", "native-audio")))
+                            and _runs_tasks("Gemini", r.get("name", "")))
                 token = data.get("nextPageToken")
                 if not token:
                     break
@@ -101,7 +111,8 @@ def discover_models(provider, endpoint, key="", client=None):
                 if provider != "Anthropic" or not data.get("has_more") or not data.get("last_id"):
                     break
                 params = {"after_id": data["last_id"]}
-            models = tuple(m for r in rows if (m := _model_from_record(provider, r)))
+            models = tuple(m for r in rows if (m := _model_from_record(provider, r))
+                           and _runs_tasks(provider, m.id))
         return CatalogResult(models, provider)
     finally:
         if own:
