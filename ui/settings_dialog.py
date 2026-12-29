@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt, QTimer, QRectF, QUrl
 from PySide6.QtGui import QColor, QPainter, QDesktopServices
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QHBoxLayout, QLineEdit, QCheckBox, QSpinBox, QPushButton, QWidget,
     QStackedWidget, QListWidget, QListWidgetItem, QMessageBox, QFrame, QScrollArea, QFileDialog,
-    QSizePolicy, QLabel)
+    QSizePolicy, QLabel, QComboBox)
 from audio.voice import test_microphone
 from audio.devices import input_devices
 from audio.local_voice import validate_model_path
