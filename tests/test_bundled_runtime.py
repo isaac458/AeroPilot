@@ -11,7 +11,7 @@ class WindowsCommandTests(unittest.TestCase):
         with mock.patch.object(Path, "glob", return_value=[python]), \
                 mock.patch.object(Path, "is_file", return_value=True):
             command = bundled_runtime.windows_command(("Click", "Type"))
-        self.assertIn("--no-control", command)
+        self.assertNotIn("--no-control", command)
         self.assertEqual(command[command.index("--tools") + 1], "Click,Type")
 
 

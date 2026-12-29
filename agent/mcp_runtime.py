@@ -282,6 +282,8 @@ class Server:
             self.tools = [t for t in self.request("tools/list", {})["tools"] if t["name"] in allowed]
         except Exception:
             self.close()
+            self._error_reader.join(timeout=1)
+            log.warning("windows_mcp start failed code=%s stderr=%s", self.proc.poll(), " | ".join(self.errors))
             raise
 
     def send(self, message):
