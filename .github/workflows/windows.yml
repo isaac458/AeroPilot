@@ -33,9 +33,11 @@ jobs:
           "tag=$tag" >> $env:GITHUB_OUTPUT
           "clean=$($tag.TrimStart('v'))" >> $env:GITHUB_OUTPUT
 
-      - name: Build test suite
+      - name: Run test suite
         shell: pwsh
-        run: dotnet build tests/AeroPilot.Tests/AeroPilot.Tests.csproj -c Release --nologo
+        run: |
+          dotnet build tests/AeroPilot.Tests/AeroPilot.Tests.csproj -c Release --nologo
+          dotnet run --project tests/AeroPilot.Tests/AeroPilot.Tests.csproj -c Release --no-build
 
       - name: Install Inno Setup
         shell: pwsh

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="24" y1="20" x2="232" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#87D0FF"/>
+      <stop offset="56%" stop-color="#3B9EFF"/>
+      <stop offset="100%" stop-color="#1A4FA8"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#154D9E" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="58" fill="url(#bg)" filter="url(#glow)"/>
+  <rect x="17" y="17" width="222" height="222" rx="57" stroke="#ffffff" stroke-opacity="0.38" stroke-width="2"/>
+  <rect x="16" y="16" width="224" height="224" rx="58" fill="url(#sheen)"/>
+  <g transform="translate(52,52) scale(4.47)">
+    <path d="M5 6 28 13 17.5 17.5 13 28Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="22.5" cy="22.5" r="2.6" fill="#FFFFFF"/>
+    <circle cx="27.5" cy="27.5" r="1.8" fill="#FFFFFF" fill-opacity="0.82"/>
+  </g>
+</svg>

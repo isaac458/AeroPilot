@@ -450,16 +450,8 @@ public sealed class DrawTaskState
     public bool IsColorClick(DesktopAction a) =>
         Part is { } p && IsColorClickFor(a, p);
 
-    private static bool IsColorClickFor(DesktopAction a, DrawPart part)
-    {
-        if (part.Color.Length == 0) return false;
-        var label = FastCommands.Normalize(a.Label);
-        if (label.Length == 0) return false;
-        var aliases = Colors.First(c => c.Canon == part.Color).Aliases;
-        return aliases.Any(al =>
-            ContainsToken(label, FastCommands.Normalize(al)) ||
-            label == FastCommands.Normalize(al));
-    }
+    private static bool IsColorClickFor(DesktopAction a, DrawPart part) =>
+        part.Color.Length > 0 && CanonicalColorForLabel(a.Label) == part.Color;
 
     /// <summary>Canonical colour a click label names, in ANY
     /// language («أحمر», "اللون الأحمر", "Red", "dark red"), or
@@ -471,10 +463,31 @@ public sealed class DrawTaskState
     {
         var n = FastCommands.Normalize(label ?? "");
         if (n.Length == 0) return null;
+        var tokens = n.Split(n.Where(c => !char.IsLetterOrDigit(c))
+            .Distinct().ToArray(), StringSplitOptions.RemoveEmptyEntries);
+        static IEnumerable<string> Stems(string t)
+        {
+            yield return t;
+            foreach (var p in new[] { "وال", "فال", "بال", "كال", "لل", "ال" })
+                if (t.StartsWith(p, StringComparison.Ordinal) && t.Length - p.Length >= 3)
+                {
+                    yield return t[p.Length..];
+                    break;
+                }
+            if (t.Length >= 4 && t[0] is 'و' or 'ف' or 'ب' or 'ل')
+                yield return t[1..];
+        }
         foreach (var (canon, aliases) in Colors)
-            if (aliases.Any(al =>
-                    ContainsToken(n, FastCommands.Normalize(al))))
-                return canon;
+            foreach (var al in aliases)
+            {
+                var na = FastCommands.Normalize(al);
+                if (na.Contains(' '))
+                {
+                    if (ContainsToken(n, na)) return canon;
+                }
+                else if (tokens.Any(tok => Stems(tok).Contains(na)))
+                    return canon;
+            }
         return null;
     }
 

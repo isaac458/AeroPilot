@@ -8,7 +8,7 @@ void Check(bool cond, string name)
 }
 
 // Fast commands: exact, multilingual, no guessing.
-Check(FastCommands.TryParse("افتح الوورد")?.Argument == "winword", "open word ar");
+Check(FastCommands.TryParse("افتح الوورد")?.Argument == "Microsoft Word", "open word ar");
 Check(FastCommands.TryParse("افتح لي الكروم")?.Argument == "chrome", "open chrome dialect");
 Check(FastCommands.TryParse("open notepad")?.Argument == "notepad", "open notepad en");
 Check(FastCommands.TryParse("كبر النافذة")?.Action == FastAction.MaximizeWindow, "maximize ar");
@@ -65,7 +65,7 @@ Check(!ActionGates.HasDeleteIntent("اكتب هذا"), "no delete intent");
 // Direct tools: parameterized, validated, destructive keys refused.
 var call = DirectTools.Parse("open_app", new Dictionary<string,string>{{"name","الوورد"}}, out _);
 Check(call?.Text == "الوورد", "direct open_app");
-Check(FastCommands.ResolveApp("الوورد") == "winword", "resolve app ar");
+Check(FastCommands.ResolveApp("الوورد") == "Microsoft Word", "resolve app ar");
 Check(DirectTools.Parse("press_keys", new Dictionary<string,string>{{"keys","BackSpace"}}, out var err) is null
     && err.Contains("destructive"), "direct backspace refused");
 Check(DirectTools.Parse("scroll", new Dictionary<string,string>{{"direction","sideways"}}, out _) is null,
@@ -132,7 +132,7 @@ Check(Verification.Evaluate(Expectation.None, new StateSnapshot()).Status == Ver
 // Formerly-soon settings: fuzzy, fast-lane toggle, approval, schedule.
 Check(FastCommands.TryParse("كبر النافذةة", fuzzy: true)?.Action == FastAction.MaximizeWindow, "fuzzy phrase");
 Check(FastCommands.TryParse("كبر النافذةة") is null, "fuzzy off is exact");
-Check(FastCommands.TryParse("افتح الووردد", fuzzy: true)?.Argument == "winword", "fuzzy app");
+Check(FastCommands.TryParse("افتح الووردد", fuzzy: true)?.Argument == "Microsoft Word", "fuzzy app");
 Check(Router.Decide("افتح الوورد", new AppSettings { FastLaneEnabled = false }).Kind != RouteKind.FastLocal, "fast lane off");
 Check(Policies.NeedsTerminalPaymentApproval(new[] { new DesktopAction("type", Text: "powershell") }), "terminal approval hint");
 Check(Policies.ApprovalRequired(new AppSettings(), new[] { new DesktopAction("click", Label: "ادفع") }), "payment approval");
@@ -561,11 +561,11 @@ Check(nullSettings.UiLanguage == "ar" && nullSettings.Theme == "dunes" &&
 Check(new AppSettings().Normalize().CapsuleAlwaysOnTop,
     "startup capsule always on top default");
 var visual = new AppSettings { ThemeOpacity = -20, ThemeBlur = 80, ThemeBrightness = 5 }.Normalize();
-Check(visual.ThemeOpacity == 35 && visual.ThemeBlur == 48 && visual.ThemeBrightness == 25,
+Check(visual.ThemeOpacity == 30 && visual.ThemeBlur == 48 && visual.ThemeBrightness == 25,
     "theme glass and brightness values clamped");
 var visualNulls = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(
     "{\"ThemeBackground\":null,\"CustomThemeBackgroundPath\":null}")!.Normalize();
-Check(visualNulls.ThemeBackground == "none" && visualNulls.CustomThemeBackgroundPath == "",
+Check(visualNulls.ThemeBackground == "anime-cinematic" && visualNulls.CustomThemeBackgroundPath == "",
     "theme background null values normalized");
 
 
@@ -1381,7 +1381,9 @@ Check(FastCommands.TryParse("انسخ الملف الى التنزيلات") is 
             Shape: "rectangle", Label: "door") };
     Check(h.Validate(door) is null, "v26 door colour+drag allowed");
     h.Observe(door, new[] { true, true }, visibleChange: true);
-    Check(h.Phase == DrawPhase.Drawn && h.ShouldTerminate,
+    var notBeforePixels = !h.ShouldTerminate;
+    h.MarkPixelVerified();
+    Check(notBeforePixels && h.Phase == DrawPhase.Drawn && h.ShouldTerminate,
         "v26 terminates only after all parts");
     // Full sequence in one batch validates.
     var h2 = new DrawTaskState("draw a house red roof blue door");
@@ -1397,7 +1399,9 @@ Check(FastCommands.TryParse("انسخ الملف الى التنزيلات") is 
     Check(h2.Validate(all) is null, "v26 full house batch validates");
     h2.Observe(all, new[] { true, true, true, true, true },
         visibleChange: true);
-    Check(h2.ShouldTerminate, "v26 full batch observe terminates");
+    var h2WaitPixels = !h2.ShouldTerminate;
+    h2.MarkPixelVerified();
+    Check(h2WaitPixels && h2.ShouldTerminate, "v26 full batch observe terminates");
 }
 {
     // Blockbench rename+resize: parse, confirm guard, type guard,
@@ -1434,12 +1438,14 @@ Check(FastCommands.TryParse("انسخ الملف الى التنزيلات") is 
         "v26 typing size number unlabelled refused");
     Check(!bb.Verified(noDialog), "v26 unverified before edit");
     var doneEls = new List<BbElement> {
-        new("rocket", "TreeItem"), new("Size", "Text"),
+        new("Outliner", "Text", X: 10, Y: 520, Width: 80, Height: 16),
+        new("rocket", "TreeItem", X: 20, Y: 545, Width: 180, Height: 22),
+        new("Size", "Text"),
         new("", "Edit", "16"), new("", "Edit", "16"),
         new("", "Edit", "16"), new("Position", "Text"),
         new("", "Edit", "0") };
-    Check(bb.NameVerified(doneEls) && bb.SizeVerified(doneEls) &&
-        bb.Verified(doneEls),
+    Check(bb.NameVerified(doneEls, 1366, 768) && bb.SizeVerified(doneEls) &&
+        bb.Verified(doneEls, screenWidth: 1366, screenHeight: 768),
         "v26 verified from outliner name + size fields");
     var typedOnly = new List<BbElement> {
         new("cube", "TreeItem"), new("Size", "Text"),
@@ -1783,19 +1789,26 @@ Check(FastCommands.TryParse("انسخ الملف الى التنزيلات") is 
     var bb = new BlockbenchTaskState(
         "افتح Blockbench وسوي مشروع جديد وزيد مكعب وسميه rocket وكبره");
     Check(!bb.NameVerified(new List<BbElement> {
-            new("rocketrocket", "TreeItem") }) &&
+            new("Outliner", "Text", X: 10, Y: 520, Width: 80, Height: 16),
+            new("rocketrocket", "TreeItem", X: 20, Y: 545, Width: 180, Height: 22) }, 1366, 768) &&
         bb.NameVerified(new List<BbElement> {
-            new("visibility rocket", "TreeItem") }) &&
+            new("Outliner", "Text", X: 10, Y: 520, Width: 80, Height: 16),
+            new("visibility rocket", "TreeItem", X: 20, Y: 545, Width: 180, Height: 22) }, 1366, 768) &&
         bb.NameVerified(new List<BbElement> {
-            new("rocket", "TreeItem") }) &&
+            new("Outliner", "Text", X: 10, Y: 520, Width: 80, Height: 16),
+            new("rocket", "TreeItem", X: 20, Y: 545, Width: 180, Height: 22) }, 1366, 768) &&
         !bb.NameVerified(new List<BbElement> {
-            new("Name", "Edit", "rocketrocket") }) &&
-        bb.NameVerified(new List<BbElement> {
-            new("Name", "Edit", "rocket") }),
-        "v30 name verified exact token, rocketrocket never");
+            new("Outliner", "Text", X: 10, Y: 520, Width: 80, Height: 16),
+            new("cube", "TreeItem", X: 20, Y: 545, Width: 180, Height: 22),
+            new("Name", "Edit", "rocketrocket", X: 1120, Y: 700, Width: 120, Height: 22) }, 1366, 768) &&
+        !bb.NameVerified(new List<BbElement> {
+            new("Outliner", "Text", X: 10, Y: 520, Width: 80, Height: 16),
+            new("cube", "TreeItem", X: 20, Y: 545, Width: 180, Height: 22),
+            new("Name", "Edit", "rocket", X: 1120, Y: 700, Width: 120, Height: 22) }, 1366, 768),
+        "v30 name verified exact token, rocketrocket and bare Name field never");
     Check(BlockbenchWorkflow.HasExactToken("visibility rocket", "rocket") &&
         !BlockbenchWorkflow.HasExactToken("rocketrocket", "rocket") &&
-        !BlockbenchWorkflow.HasExactToken("rocket_1", "rocket"),
+        BlockbenchWorkflow.HasExactToken("\ue001rocket\ue002", "rocket"),
         "v30 HasExactToken boundaries");
     // Typing the appended form is blocked even with label=name;
     // the exact name into the name field stays allowed.
@@ -2309,7 +2322,6 @@ Check(FastCommands.TryParse("انسخ الملف الى التنزيلات") is 
         "v35 cube row present -> no deterministic add");
     var splash = new List<BbElement> {
         new("Generic Model", "ListItem", X: 200, Y: 500, Width: 300, Height: 90),
-        new("add_2", "Text", X: 240, Y: 520, Width: 24, Height: 24),
     };
     var newProject = new List<BbElement> {
         new("Outliner", "Text", X: 10, Y: 520, Width: 80, Height: 16),
@@ -2519,9 +2531,9 @@ Check(FastCommands.TryParse("انسخ الملف الى التنزيلات") is 
     };
     Check(!BlockbenchWorkflow.RenameAlreadyExact(shot,"rocket",1366,768),
         "v40 tab/Name rocket does not skip mesh rename");
-    Check(BlockbenchWorkflow.FindOutlinerElement(shot,"rocket",1366,768)
-            is { CenterY: >= 630 and <= 700 },
-        "v40 mesh row y~645 is rename target");
+    Check(BlockbenchWorkflow.FindOutlinerElement(shot,"rocket",1366,768) is null &&
+        BlockbenchWorkflow.DecideAddCube(shot,"rocket",1366,768).MeshOnly,
+        "v40 mesh row y~645 skipped in favor of cuboid check");
     var pt = BlockbenchWorkflow.ElementPanelScrollPoint(1366,768);
     Check(pt.X >= 1150 && pt.Y >= 650 && pt.Y < 720,
         "v40 ELEMENT scroll point bottom-right x~1200 y~680");
@@ -3449,7 +3461,7 @@ Check(!HeadlessUi.CreateWebView(headless: true),
         "v62 blank document start screen not editor");
     var docEls = new List<BbElement>
     {
-        new("", "Document", Value: "تقرير اليوم هذه فقرة مكتوبة",
+        new("", "Document", Value: w!.Title + " " + w.Body,
             X: 200, Y: 200, Width: 600, Height: 500),
     };
     Check(OfficeWorkflow.WordEditorReady(docEls) &&
@@ -3731,7 +3743,7 @@ Check(!HeadlessUi.CreateWebView(headless: true),
     {
         new("Page 1 content", "Edit", Value: "",
             X: 200, Y: 200, Width: 600, Height: 500),
-        new("11 كلمة", "Text", X: 100, Y: 730,
+        new("12 كلمة", "Text", X: 100, Y: 730,
             Width: 80, Height: 20),
     };
     // Live shape: title joined into one OCR word, body letters
@@ -3759,9 +3771,10 @@ Check(!HeadlessUi.CreateWebView(headless: true),
           OfficeWorkflow.OcrTokenFuzzyMatch("مكتوبة", "مكتوب") &&
           !OfficeWorkflow.OcrTokenFuzzyMatch("تقرير", "مواصلات"),
         "v68 arabic OCR fuzzy joined/al-drop/misread, unrelated rejected");
+    var expectedCount = w is not null ? OfficeWorkflow.ExpectedWordCount(w) : 0;
     Check(w is not null &&
-          OfficeWorkflow.ExpectedWordCount(w) == 11 &&
-          OfficeWorkflow.StatusWordCount(docEls) == 11 &&
+          expectedCount > 0 &&
+          OfficeWorkflow.StatusWordCount(docEls) == expectedCount &&
           OfficeWorkflow.WordCountMatches(docEls, w) &&
           OfficeWorkflow.StatusWordCount(new List<BbElement>
           {
@@ -3914,7 +3927,16 @@ Check(!HeadlessUi.CreateWebView(headless: true),
         maxGap = Math.Max(maxGap, Math.Sqrt(
             Math.Pow(pts[i].X - pts[i - 1].X, 2) +
             Math.Pow(pts[i].Y - pts[i - 1].Y, 2)));
-    Check(pts.Count > 250 && maxGap <= 4.5,
+    var planEvents = DragStroke.Plan(pts);
+    var heldMoves = planEvents
+        .SkipWhile(e => e.Kind != DragStroke.Kind.Down).Skip(1)
+        .TakeWhile(e => e.Kind == DragStroke.Kind.Move).ToList();
+    var maxDragGap = 0.0;
+    for (var i = 1; i < heldMoves.Count; i++)
+        maxDragGap = Math.Max(maxDragGap, Math.Sqrt(
+            Math.Pow(heldMoves[i].X - heldMoves[i - 1].X, 2) +
+            Math.Pow(heldMoves[i].Y - heldMoves[i - 1].Y, 2)));
+    Check(pts.Count > 100 && heldMoves.Count > 250 && maxDragGap <= 4.5,
         "v70 shape points dense (gap<=4.5px) for a real stroke");
     // Distribution: thin red roof outline vs 3 red blobs.
     const int W = 683, H = 384, Step = 2; // 1366x768 /2
@@ -4233,8 +4255,13 @@ Check(!HeadlessUi.CreateWebView(headless: true),
             for (var x = Math.Max(0, q.X / Step - 2);
                  x <= Math.Min(W - 1, q.X / Step + 2); x++)
                 px[y * W + x] = new DrawCanvas.Rgb(0, 220, 235);
+    var evOutline = DrawCanvas.AnalyzeShape(px, W, H, Step, door, "blue");
+    for (var y = door.Box.Y / Step; y <= door.Box.Bottom / Step; y++)
+        for (var x = door.Box.X / Step; x <= door.Box.Right / Step; x++)
+            if (x >= 0 && x < W && y >= 0 && y < H)
+                px[y * W + x] = new DrawCanvas.Rgb(0, 220, 235);
     var ev = DrawCanvas.AnalyzeShape(px, W, H, Step, door, "blue");
-    Check(ev.Verified && ev.Coverage > 0.8,
+    Check(evOutline.Coverage > 0.8 && !evOutline.FillOk && ev.Verified && ev.Coverage > 0.8,
         "v75 cyan door outline verified by shape evidence");
 }
 

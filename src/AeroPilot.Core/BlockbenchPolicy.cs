@@ -134,6 +134,9 @@ public sealed class BlockbenchTaskState
             while (t.Length > 2 && t[0] is 'و' or 'ف') t = t[1..];
             return t;
         }
+        var skipObject = new[] { "the", "cube", "cuboid", "mesh", "block",
+            "object", "element", "المكعب", "مكعب", "الشكل", "شكل", "العنصر", "عنصر" }
+            .Select(FastCommands.Normalize).ToHashSet();
         for (var i = 0; i < words.Length - 1; i++)
         {
             if (!markers.Contains(StripConj(words[i])))
@@ -146,6 +149,8 @@ public sealed class BlockbenchTaskState
                     stop.Contains(StripConj(w)) ||
                     double.TryParse(w, out _))
                     break;
+                if (name.Count == 0 && skipObject.Contains(FastCommands.Normalize(w)))
+                    continue;
                 name.Add(w);
             }
             if (name.Count > 0) return string.Join(' ', name);
