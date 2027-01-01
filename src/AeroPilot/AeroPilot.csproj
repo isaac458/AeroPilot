@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- 10.0.19041 platform version unlocks WinRT projection
+         (Windows.Media.Ocr) without Windows App SDK. WinForms/WPF are
+         unaffected; WebView2 1.0.2903.40 and NAudio 2.2.1 ship
+         net6.0-windows7.0/netstandard assets, FlaUI.UIA3 5.0.0 ships
+         net6.0-windows7.0: all compatible with a higher platform
+         version of the same net6.0-windows family. See GROUNDING.md. -->
+    <TargetFramework>net6.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- UseWPF brings UIAutomationClient/UIAutomationTypes (System.Windows.Automation);
+         explicit <Reference> entries for them duplicate/conflict (MSB3245/MSB3243). -->
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RootNamespace>AeroPilot</RootNamespace>
+    <AssemblyName>AeroPilot</AssemblyName>
+    <Product>AeroPilot</Product>
+    <Company>AeroPilot</Company>
+    <Description>Windows desktop AI assistant with fast local commands, Gemini Live voice, and visual desktop control.</Description>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <ApplicationIcon>AeroPilot.ico</ApplicationIcon>
+    <!-- Lets the project restore/build-check on non-Windows machines too. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <!-- WPF is referenced only for UIAutomation; drop its implicit usings so
+       Application/MessageBox/Button/Point/Color stay WinForms/Drawing. -->
+  <ItemGroup>
+    <Using Remove="System.Windows" />
+    <Using Remove="System.Windows.Controls" />
+    <Using Remove="System.Windows.Data" />
+    <Using Remove="System.Windows.Documents" />
+    <Using Remove="System.Windows.Input" />
+    <Using Remove="System.Windows.Media" />
+    <Using Remove="System.Windows.Media.Imaging" />
+    <Using Remove="System.Windows.Navigation" />
+    <Using Remove="System.Windows.Shapes" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AeroPilot.Core\AeroPilot.Core.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <!-- UIA3 ElementFromPoint pre-click verification (Grounding.cs).
+         5.0.0 targets net6.0-windows7.0; snapshot/patterns stay on the
+         existing managed UIA in UiaTree.cs. -->
+    <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
+  </ItemGroup>
+  <ItemGroup><None Include="ui\**"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None><None Include="settings.json"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None></ItemGroup>
+</Project>

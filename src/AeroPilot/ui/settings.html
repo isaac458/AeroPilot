@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AeroPilot Settings</title>
+<style>
+:root{
+  --accent:#3B9EFF;
+  --accent-2:color-mix(in srgb,var(--accent) 62%,#ffffff);
+  --accent-deep:color-mix(in srgb,var(--accent) 70%,#0b152a);
+  --accent-glow:color-mix(in srgb,var(--accent) 45%,transparent);
+  --danger:#FF6B81;
+  --ok:#3BE3A5;
+  --font:'Alexandria','Segoe UI Variable Display','Segoe UI',Tahoma,sans-serif;
+  --glass-opacity:70;
+  --rail-alpha:.48;
+  --card-alpha:.40;
+  --card-alpha-strong:.52;
+  --glass-blur:20px;
+  --photo-brightness:88%;
+  --ink:#070D19;
+  --paper:#F4F8FF;
+  --muted:rgba(218,230,248,.70);
+  --subtle:rgba(218,230,248,.48);
+  --line:rgba(255,255,255,.16);
+  --line-strong:rgba(255,255,255,.28);
+  --ctrl-bg:rgba(9,16,30,.52);
+  --ctrl-hover:rgba(16,28,50,.70);
+  --shadow-card:0 18px 46px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05);
+}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;font-family:var(--font);color:var(--paper);background:var(--ink);user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Full-bleed dual wallpaper layer for smooth animated cross-fades */
+.bg-stack{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 20% 20%,#1b2c52,#070d19 72%)}
+.bg-photo{
+  position:absolute;inset:-14px;
+  background-position:center;background-size:cover;background-repeat:no-repeat;
+  filter:brightness(var(--photo-brightness)) saturate(1.08);
+  opacity:0;transform:scale(1.03);
+  transition:opacity .65s cubic-bezier(.22,1,.36,1),filter .3s ease,transform .8s cubic-bezier(.22,1,.36,1);
+  will-change:opacity,transform;
+}
+.bg-photo.show{opacity:1;transform:scale(1.01)}
+.bg-vignette{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 85% 8%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 42%),
+    radial-gradient(ellipse at 12% 90%,rgba(28,16,58,.24),transparent 48%),
+    linear-gradient(180deg,rgba(5,10,22,.34) 0%,rgba(6,12,26,.18) 38%,rgba(4,9,20,.56) 100%);
+  transition:background .4s ease;
+}
+
+/* Main frameless window shell */
+.shell{
+  position:relative;z-index:2;
+  display:grid;grid-template-columns:242px minmax(0,1fr);
+  height:100%;width:100%;
+  overflow:hidden;
+}
+
+/* Translucent glass sidebar (right in RTL, left in LTR automatically) */
+.rail{
+  display:flex;flex-direction:column;min-width:0;min-height:0;
+  padding:18px 14px 16px;
+  background:rgba(9,17,34,var(--rail-alpha));
+  backdrop-filter:blur(var(--glass-blur)) saturate(1.48);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.48);
+  border-inline-end:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  position:relative;z-index:3;
+}
+
+.brand{
+  display:flex;align-items:center;gap:12px;
+  padding:8px 8px 20px;margin-bottom:4px;
+  border-bottom:1px solid rgba(255,255,255,.10);
+  cursor:grab;
+}
+.brand:active{cursor:grabbing}
+.brand-mark{
+  width:42px;height:42px;flex:none;border-radius:14px;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--accent-2) 0%,var(--accent) 56%,var(--accent-deep) 100%);
+  color:#fff;
+  box-shadow:0 8px 24px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:background .28s ease,box-shadow .28s ease;
+}
+.brand-mark svg{width:22px;height:22px}
+.brand-name{font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.15;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.brand-sub{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.3}
+
+.nav{display:flex;flex-direction:column;gap:4px;margin-top:12px;overflow-y:auto;scrollbar-width:none;flex:1;min-height:0;padding:2px}
+.nav::-webkit-scrollbar{display:none}
+.nav button{
+  position:relative;display:flex;align-items:center;gap:11px;
+  min-height:42px;padding:8px 13px;border-radius:13px;
+  text-align:start;font-size:12.5px;font-weight:500;
+  color:var(--muted);
+  border:1px solid transparent;
+  transition:background .2s ease,color .2s ease,border-color .2s ease,box-shadow .25s ease,transform .18s ease;
+}
+.nav button:hover{
+  color:var(--paper);
+  background:rgba(255,255,255,.09);
+  border-color:rgba(255,255,255,.12);
+}
+.nav button[aria-current="page"]{
+  color:#fff;
+  background:linear-gradient(108deg,color-mix(in srgb,var(--accent) 88%,var(--accent-deep)),color-mix(in srgb,var(--accent-2) 56%,var(--accent)));
+  border-color:rgba(255,255,255,.42);
+  box-shadow:0 8px 26px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.45);
+  font-weight:600;
+}
+.nav-ic{width:20px;height:20px;display:grid;place-items:center;flex:none;opacity:.88}
+.nav-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.nav button[aria-current="page"] .nav-ic{opacity:1}
+
+.rail-foot{
+  margin-top:12px;padding:12px 12px;border-radius:14px;
+  background:rgba(255,255,255,.07);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  display:flex;align-items:center;gap:10px;
+}
+.foot-ic{
+  width:30px;height:30px;border-radius:10px;flex:none;
+  display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 26%,transparent);
+  color:var(--accent-2);
+}
+.foot-ic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.foot-title{font-size:11px;font-weight:600;line-height:1.25}
+.foot-sub{font-size:9.5px;color:var(--subtle);margin-top:2px;display:flex;align-items:center;gap:5px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}
+
+/* Open floating workspace (wallpaper shines directly behind floating cards!) */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:14px 24px 9px;flex:none;cursor:grab;
+}
+.topbar:active{cursor:grabbing}
+.topbar-title{display:flex;align-items:center;gap:13px;min-width:0}
+.title-badge{
+  width:42px;height:42px;border-radius:14px;flex:none;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 72%,var(--accent-deep)),rgba(16,32,64,.55));
+  border:1px solid rgba(255,255,255,.32);
+  color:#eaf7ff;
+  box-shadow:0 0 26px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.title-badge svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.page-title{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.2;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.page-sub{margin:3px 0 0;font-size:11.5px;color:var(--muted);text-shadow:0 1px 10px rgba(0,0,0,.4)}
+
+.topbar-end{display:flex;align-items:center;gap:8px;flex:none;cursor:default}
+.ver-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 12px;border-radius:99px;font-size:10.5px;font-weight:500;
+  background:rgba(12,20,38,.44);border:1px solid var(--line);
+  backdrop-filter:blur(12px);color:var(--paper);
+}
+.save-toast{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 11px;border-radius:99px;font-size:10.5px;
+  background:rgba(16,42,36,.48);border:1px solid rgba(59,227,165,.32);
+  color:#aef7dc;backdrop-filter:blur(12px);
+  opacity:.82;transition:opacity .25s ease,transform .25s ease;
+}
+.save-toast.pulse{opacity:1;transform:scale(1.03)}
+.win-btns{display:flex;align-items:center;gap:5px;margin-inline-start:6px}
+.win-btn{
+  width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+  background:rgba(12,20,38,.42);border:1px solid var(--line);
+  backdrop-filter:blur(10px);color:var(--paper);
+  transition:background .18s,border-color .18s,transform .15s;
+}
+.win-btn:hover{background:rgba(255,255,255,.18);border-color:var(--line-strong)}
+.win-btn.close:hover{background:rgba(255,82,108,.75);border-color:rgba(255,160,176,.7);color:#fff}
+.win-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+/* Scroll region with refined custom scrollbar */
+.scroll{
+  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  padding:6px 24px 20px;
+  scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--accent-2) 48%,transparent) transparent;
+}
+.scroll::-webkit-scrollbar{width:7px}
+.scroll::-webkit-scrollbar-track{background:transparent;margin:8px 0}
+.scroll::-webkit-scrollbar-thumb{border-radius:99px;background:color-mix(in srgb,var(--accent-2) 42%,transparent);border:2px solid transparent;background-clip:content-box}
+.scroll::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent-2) 68%,transparent);border:2px solid transparent;background-clip:content-box}
+
+.section-view{display:grid;gap:12px;animation:fadeSlide .28s cubic-bezier(.22,1,.36,1) both}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Translucent floating glass cards */
+.card{
+  position:relative;min-width:0;border-radius:20px;
+  background:rgba(14,24,44,var(--card-alpha));
+  backdrop-filter:blur(var(--glass-blur)) saturate(1.4);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.4);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow-card);
+  padding:15px 18px;
+  transition:border-color .22s ease,background .25s ease;
+}
+.card:hover{border-color:rgba(255,255,255,.24)}
+.card.has-open-dd{z-index:40}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+.card-head-main{display:flex;align-items:center;gap:11px;min-width:0}
+.card-ic{
+  width:32px;height:32px;border-radius:11px;flex:none;
+  display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.06));
+  border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);
+  color:var(--accent-2);
+}
+.card-ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.card-title{font-size:14px;font-weight:600;line-height:1.25}
+.card-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* Hero Appearance layout (reference-inspired!) */
+.appearance-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.mode-pills{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.mode-chip{
+  display:flex;align-items:center;gap:9px;
+  padding:6px 11px;border-radius:12px;
+  background:var(--ctrl-bg);border:1px solid var(--line);
+  transition:border-color .2s,background .2s;
+}
+.mode-chip .lbl{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.mode-chip .lbl svg{width:15px;height:15px;fill:none;stroke:var(--accent-2);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mode-chip.active{border-color:color-mix(in srgb,var(--accent) 65%,transparent);background:color-mix(in srgb,var(--accent) 16%,var(--ctrl-bg))}
+
+.gallery-actions{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.gallery-actions .btn{padding:7px 12px;font-size:11.5px}
+.gallery-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-top:11px;padding-top:9px;border-top:1px solid rgba(255,255,255,.10);
+}
+.status-chip{
+  display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);
+}
+.status-chip b{color:var(--paper);font-weight:600}
+.status-chip .preview-tag{
+  padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;
+  background:color-mix(in srgb,var(--accent) 26%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  color:#e8f7ff;
+}
+
+/* Vivid Photographic Theme Gallery */
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.theme-card{
+  position:relative;overflow:hidden;border-radius:14px;padding:0;
+  aspect-ratio:16/9;text-align:start;background:#0a1222;
+  border:1.5px solid rgba(255,255,255,.20);
+  box-shadow:0 10px 24px rgba(0,0,0,.32);
+  transition:transform .24s cubic-bezier(.22,1,.36,1),border-color .22s ease,box-shadow .24s ease;
+}
+.theme-card img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transform:scale(1.01);transition:transform .45s cubic-bezier(.22,1,.36,1),filter .3s ease;
+  filter:brightness(.92) saturate(1.05);
+}
+.theme-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent-2) 72%,transparent);box-shadow:0 14px 32px rgba(0,0,0,.44),0 0 22px color-mix(in srgb,var(--accent) 26%,transparent)}
+.theme-card:hover img{transform:scale(1.07);filter:brightness(1.04) saturate(1.12)}
+.theme-card.previewing{
+  border-color:var(--accent-2);
+  box-shadow:0 0 0 2px var(--accent-glow),0 14px 34px rgba(0,0,0,.48),0 0 28px var(--accent-glow);
+}
+.theme-card.previewing img{filter:brightness(1.06)}
+.theme-scrim{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:10px 11px;
+  background:linear-gradient(180deg,transparent 35%,rgba(5,10,22,.82) 100%);
+  color:#fff;
+}
+.theme-name{font-size:12px;font-weight:600;line-height:1.25;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.theme-desc{
+  font-size:9.5px;color:rgba(225,236,252,.82);line-height:1.35;margin-top:2px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  max-height:0;opacity:0;transition:max-height .24s ease,opacity .22s ease;
+}
+.theme-card:hover .theme-desc{max-height:32px;opacity:1}
+.callout svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}
+.theme-check{
+  position:absolute;top:8px;inset-inline-start:50%;transform:translateX(-50%) scale(.7);
+  width:28px;height:28px;border-radius:50%;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--accent-2),var(--accent));
+  border:2px solid rgba(255,255,255,.85);
+  color:#fff;font-size:14px;font-weight:700;
+  box-shadow:0 4px 16px rgba(26,130,255,.65);
+  opacity:0;pointer-events:none;
+  transition:opacity .22s ease,transform .26s cubic-bezier(.34,1.56,.64,1);
+}
+[dir="rtl"] .theme-check{inset-inline-start:auto;left:50%}
+.theme-card.applied .theme-check{opacity:1;transform:translateX(-50%) scale(1)}
+
+/* Sliders row */
+.sliders-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.slider-box{
+  padding:13px 15px;border-radius:14px;
+  background:var(--ctrl-bg);border:1px solid var(--line);
+}
+.slider-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.slider-label{font-size:12px;font-weight:500}
+.slider-val{
+  font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;
+  padding:2px 8px;border-radius:8px;
+  background:color-mix(in srgb,var(--accent) 22%,transparent);
+  color:var(--accent-2);
+}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;
+  background:rgba(255,255,255,.16);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+  background:linear-gradient(145deg,#fff,var(--accent-2));
+  border:2px solid var(--accent);
+  box-shadow:0 2px 10px var(--accent-glow);
+  transition:transform .15s ease;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.16)}
+
+/* Palette chips */
+.palettes{display:flex;flex-wrap:wrap;gap:9px}
+.pal-btn{
+  display:flex;align-items:center;gap:9px;
+  padding:8px 14px;border-radius:12px;font-size:12px;font-weight:500;
+  background:var(--ctrl-bg);border:1px solid var(--line);
+  transition:border-color .18s,background .18s,transform .15s;
+}
+.pal-btn:hover{transform:translateY(-1px);border-color:var(--line-strong)}
+.pal-btn.active{border-color:var(--accent-2);background:color-mix(in srgb,var(--accent) 22%,var(--ctrl-bg));box-shadow:0 0 18px var(--accent-glow)}
+.swatch{width:16px;height:16px;border-radius:6px;border:1px solid rgba(255,255,255,.45)}
+
+/* Setting rows */
+.rows{display:grid;gap:0}
+.row{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:12px 0;border-top:1px solid rgba(255,255,255,.10);min-width:0;
+}
+.row:first-child{border-top:0;padding-top:2px}
+.row:last-child{padding-bottom:2px}
+.row-copy{min-width:0;flex:1}
+.row-name{font-size:12.5px;font-weight:500;line-height:1.35}
+.row-help{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+
+/* Inputs & buttons */
+.ctrl{
+  min-width:170px;max-width:300px;
+  padding:9px 12px;border-radius:11px;font-size:12px;
+  background:var(--ctrl-bg);border:1px solid var(--line);
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.ctrl:hover,.ctrl:focus{background:var(--ctrl-hover);border-color:color-mix(in srgb,var(--accent) 68%,transparent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.ctrl[type=number]{width:108px;min-width:92px}
+.ctrl[type=time]{direction:ltr;min-width:118px}
+.ctrl-wide{width:100%;max-width:none}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 15px;border-radius:11px;font-size:12px;font-weight:500;
+  background:var(--ctrl-bg);border:1px solid var(--line);
+  white-space:nowrap;transition:background .18s,border-color .18s,transform .15s,box-shadow .2s;
+}
+.btn:hover{background:var(--ctrl-hover);border-color:var(--line-strong);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.primary{
+  color:#fff;font-weight:600;
+  background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 95%,var(--accent-deep)),color-mix(in srgb,var(--accent-2) 64%,var(--accent)));
+  border-color:rgba(255,255,255,.42);
+  box-shadow:0 6px 20px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.4);
+}
+.btn.primary:hover{box-shadow:0 8px 26px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.55)}
+.btn.danger{color:#ffc2cc;background:rgba(255,82,108,.18);border-color:rgba(255,107,129,.35)}
+.btn.danger:hover{background:rgba(255,82,108,.30)}
+.btn.sm{padding:6px 11px;font-size:11px;border-radius:9px}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.inline-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* RTL + LTR safe glossy toggle switch */
+.switch{
+  position:relative;width:46px;height:25px;flex:none;border-radius:99px;
+  background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.26);
+  transition:background .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.switch::before{
+  content:"";position:absolute;top:2px;left:2px;
+  width:19px;height:19px;border-radius:50%;
+  background:#f7fbff;
+  box-shadow:0 2px 6px rgba(0,0,0,.35);
+  transition:transform .24s cubic-bezier(.22,1,.36,1);
+}
+.switch[aria-checked="true"]{
+  background:linear-gradient(125deg,var(--accent),var(--accent-2));
+  border-color:color-mix(in srgb,var(--accent-2) 82%,#fff);
+  box-shadow:0 0 16px var(--accent-glow);
+}
+/* Explicit LTR / RTL slide directions — knob NEVER leaves the track! */
+html[dir="ltr"] .switch[aria-checked="true"]::before{transform:translateX(21px)}
+html[dir="rtl"] .switch::before{left:auto;right:2px}
+html[dir="rtl"] .switch[aria-checked="true"]::before{transform:translateX(-21px)}
+
+/* Custom frosted glass dropdown */
+.cselect{position:relative;min-width:176px;max-width:300px;flex:none}
+.cselect-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px;border-radius:11px;font-size:12px;text-align:start;
+  background:var(--ctrl-bg);border:1px solid var(--line);
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.cselect-btn:hover,.cselect.open .cselect-btn{
+  background:var(--ctrl-hover);
+  border-color:color-mix(in srgb,var(--accent) 72%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);
+}
+.cselect-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cselect-chev{width:14px;height:14px;flex:none;opacity:.8;transition:transform .2s ease}
+.cselect.open .cselect-chev{transform:rotate(180deg)}
+.cselect-menu{
+  position:absolute;top:calc(100% + 6px);inset-inline:0;min-width:100%;z-index:200;
+  max-height:230px;overflow-y:auto;padding:5px;border-radius:13px;
+  background:rgba(12,22,42,.92);
+  backdrop-filter:blur(26px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:0 18px 44px rgba(0,0,0,.55);
+  display:none;
+}
+.cselect.open .cselect-menu{display:block;animation:ddIn .16s ease both}
+@keyframes ddIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.cselect-opt{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:9px;font-size:11.5px;text-align:start;
+  color:var(--paper);transition:background .12s;
+}
+.cselect-opt:hover{background:rgba(255,255,255,.12)}
+.cselect-opt[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 28%,transparent);color:#fff;font-weight:600}
+
+/* Tasks */
+.task-list{display:grid;gap:8px}
+.task-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 13px;border-radius:13px;
+  background:var(--ctrl-bg);border:1px solid var(--line);
+}
+.task-info{min-width:0;flex:1}
+.task-text{font-size:12px;font-weight:500;overflow-wrap:anywhere}
+.task-meta{font-size:10px;color:var(--muted);margin-top:2px}
+.task-form{display:grid;grid-template-columns:minmax(140px,1fr) 118px 132px auto;gap:8px;margin-top:12px;align-items:center}
+
+/* Callout / Honest status cards */
+.callout{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:13px 15px;border-radius:14px;font-size:11.5px;line-height:1.55;
+  background:color-mix(in srgb,var(--accent) 14%,rgba(10,18,34,.42));
+  border:1px solid color-mix(in srgb,var(--accent) 36%,transparent);
+}
+.callout.warn{background:rgba(255,176,56,.14);border-color:rgba(255,190,90,.36)}
+.divider{height:1px;background:rgba(255,255,255,.10);margin:14px 0}
+.empty{padding:18px;text-align:center;color:var(--muted);font-size:11.5px}
+
+/* About Hero */
+.about-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.about-logo{
+  width:72px;height:72px;border-radius:22px;flex:none;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--accent-2) 0%,var(--accent) 56%,var(--accent-deep) 100%);
+  color:#fff;box-shadow:0 12px 34px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:background .28s ease,box-shadow .28s ease;
+}
+.about-logo svg{width:38px;height:38px}
+.about-title{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.about-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat-box{
+  padding:14px;border-radius:14px;
+  background:var(--ctrl-bg);border:1px solid var(--line);text-align:center;
+}
+.stat-num{font-size:18px;font-weight:700;color:var(--accent-2)}
+.stat-lbl{font-size:10.5px;color:var(--muted);margin-top:3px}
+
+/* Responsive */
+@media(max-width:960px){
+  .shell{grid-template-columns:205px minmax(0,1fr)}
+  .gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sliders-grid,.grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .topbar,.scroll{padding-inline:18px}
+}
+@media(max-width:700px){
+  .shell{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .rail{padding:10px;border-inline-end:0;border-bottom:1px solid var(--line)}
+  .brand,.rail-foot{display:none}
+  .nav{flex-direction:row;overflow-x:auto;margin-top:0}
+  .nav button{flex:none;white-space:nowrap}
+  .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-2,.sliders-grid,.grid-3,.about-stats{grid-template-columns:1fr}
+  .task-form{grid-template-columns:1fr 1fr}
+  .task-form input:first-child{grid-column:1/-1}
+  .save-toast{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.reduce *,body.reduce *::before,body.reduce *::after{animation:none!important;transition:none!important}
+
+.page-sub,.title-badge{display:none}
+.save-toast{opacity:0;transition:opacity .2s}.save-toast.pulse{opacity:1}
+.card:hover{border-color:var(--line)}
+.btn:hover{transform:none}
+.btn.primary,.btn.primary:hover{background:var(--accent);box-shadow:none;border-color:transparent}
+.nav button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:none}
+.section-view>.card:only-child .card-head{display:none}
+.task-form{display:flex;flex-wrap:wrap}
+.task-form #task-text{flex:1 1 100%}
+.task-form .btn{margin-inline-start:auto}
+.seg{display:flex;padding:3px;gap:3px;border-radius:11px;background:var(--ctrl-bg)}
+.seg button{display:flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:6px 14px;background:none;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.seg svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9}
+
+.btn.primary,.btn.primary:hover{background:color-mix(in srgb,var(--accent) 72%,var(--accent-deep))}
+</style>
+</head>
+<body>
+<div class="bg-stack" aria-hidden="true">
+  <div class="bg-photo" id="bg-a"></div>
+  <div class="bg-photo" id="bg-b"></div>
+</div>
+<div class="bg-vignette" aria-hidden="true"></div>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="brand" id="drag-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 34 34" fill="none">
+          <path d="M5 6 28 13 17.5 17.5 13 28Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="22.5" cy="22.5" r="2.6" fill="currentColor"/>
+          <circle cx="27.5" cy="27.5" r="1.8" fill="currentColor" opacity=".82"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">AeroPilot</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav" role="tablist" aria-orientation="vertical"></nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar" id="drag-top">
+      <div class="topbar-title">
+        <div class="title-badge" id="page-icon" aria-hidden="true"></div>
+        <div>
+          <h1 class="page-title" id="page-title"></h1>
+          <p class="page-sub" id="page-desc"></p>
+        </div>
+      </div>
+      <div class="topbar-end">
+        <span class="save-toast" id="save-toast"><i class="live-dot"></i><span data-copy="autosaved"></span></span>
+        <div class="win-btns">
+          <button class="win-btn" id="win-min" type="button" aria-label="Minimize">
+            <svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg>
+          </button>
+          <button class="win-btn" id="win-max" type="button" aria-label="Maximize">
+            <svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.8"/></svg>
+          </button>
+          <button class="win-btn close" id="win-close" type="button" aria-label="Close">
+            <svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <div class="scroll" id="content" role="tabpanel" tabindex="0"></div>
+  </main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const host=window.chrome&&window.chrome.webview;
+const send=(type,key,value)=>host&&host.postMessage({type,key,value});
+
+const DEFAULT_THEMES=[
+  {id:'anime-cinematic',nameAr:'أنمي سينمائي',nameEn:'Anime Cinematic',descAr:'سماء ليلية مرصعة بالقمر والساكورا وأضواء المدينة البعيدة.',descEn:'Moonlit night sky with drifting sakura petals and distant city lights.',accent:'#3B9EFF',url:'assets/themes/anime-cinematic.jpg',thumb:'assets/themes/anime-cinematic-thumb.jpg'},
+  {id:'japanese-night',nameAr:'ليالي اليابان',nameEn:'Japanese Night',descAr:'أزقة يابانية مبللة بالمطر مع فوانيس دافئة وانعكاسات زرقاء.',descEn:'Rain-slick Japanese alleyway with warm lanterns and sapphire reflections.',accent:'#54A8FF',url:'assets/themes/japanese-night.jpg',thumb:'assets/themes/japanese-night-thumb.jpg'},
+  {id:'cosmic-space',nameAr:'الفضاء الكوني',nameEn:'Cosmic Space',descAr:'أفق كوكبي مضيء باللون الأزرق السماوي وسط سكون المجرات.',descEn:'Luminous planetary horizon suspended in deep violet and cyan space.',accent:'#4AC9FF',url:'assets/themes/cosmic-space.jpg',thumb:'assets/themes/cosmic-space-thumb.jpg'},
+  {id:'nature-forest',nameAr:'الطبيعة والغابات',nameEn:'Nature',descAr:'بحيرة جبلية هادئة تحيط بها غابات الصنوبر وضباب الفجر.',descEn:'Still glacial mountain lake framed by evergreen pines and twilight mist.',accent:'#4CD4B0',url:'assets/themes/nature-forest.jpg',thumb:'assets/themes/nature-forest-thumb.jpg'},
+  {id:'cyberpunk',nameAr:'سايبربانك',nameEn:'Cyberpunk',descAr:'مدينة مستقبلية تحت المطر بإضاءة نيون سماوية وبنفسجية متوازنة.',descEn:'Futuristic rainy skyline with electric cyan and violet neon reflections.',accent:'#38E0FF',url:'assets/themes/cyberpunk.jpg',thumb:'assets/themes/cyberpunk-thumb.jpg'},
+  {id:'minimal-photo',nameAr:'تصوير معماري',nameEn:'Minimal Photography',descAr:'عمارة حديثة من الزجاج والخرسانة تنعكس على ماء ساكن في الساعة الزرقاء.',descEn:'Minimal concrete and glass pavilion reflecting over a black infinity pool.',accent:'#6BB6FF',url:'assets/themes/minimal-photo.jpg',thumb:'assets/themes/minimal-photo-thumb.jpg'},
+  {id:'dark-fantasy',nameAr:'فانتازيا داكنة',nameEn:'Dark Fantasy',descAr:'قلعة قوطية وسط الغيوم والعواصف وتوهج قمري فضي.',descEn:'Gothic obsidian fortress perched in storm-lit mist beneath a crescent moon.',accent:'#9A86FF',url:'assets/themes/dark-fantasy.jpg',thumb:'assets/themes/dark-fantasy-thumb.jpg'},
+  {id:'sunset-shore',nameAr:'غروب الشاطئ',nameEn:'Sunset',descAr:'غروب ذهبي بنفسجي ينعكس بهدوء على مياه الشاطئ الساكنة.',descEn:'Warm dusk twilight mirrored softly across calm coastal water.',accent:'#FF88B0',url:'assets/themes/sunset-shore.jpg',thumb:'assets/themes/sunset-shore-thumb.jpg'}
+];
+
+const COPY={
+  ar:{
+    tagline:'افعل أكثر .. بشكل أذكى',footTitle:'معاً نحو تجربة أفضل',localSettings:'إعدادات محلية محفوظة',autosaved:'حفظ تلقائي',savedNow:'تم الحفظ ✓',version:'الإصدار',
+    appearance:'المظهر والثيمات',appearanceDesc:'اختر الخلفية السينمائية وتحكّم بطبقات الزجاج والإضاءة.',
+    general:'عام',generalDesc:'اللغة والتشغيل والمؤشر والمهام المجدولة.',
+    voice:'الصوت والميكروفون',voiceDesc:'إعدادات الميكروفون ولغة الرد وسلوك الجلسة الصوتية.',
+    ai:'الذكاء الاصطناعي والنماذج',aiDesc:'إدارة مزود الخدمة والمفاتيح والنماذج المتصلة.',
+    privacy:'الخصوصية والأمان',privacyDesc:'حواجز الموافقة وحماية البيانات وإخفاء الكبسولة.',
+    performance:'الأداء',performanceDesc:'تحكم بعمق الوكيل وجودة الالتقاط والأوامر السريعة.',
+    notifications:'الإشعارات',notificationsDesc:'حالة دعم إشعارات Windows في هذا الإصدار.',
+    shortcuts:'الاختصارات',shortcutsDesc:'اختصارات لوحة المفاتيح لتسجيل الصوت وإيقاف المهمة.',
+    about:'حول التطبيق',aboutDesc:'معلومات الإصدار والخلفيات المحلية المدمجة.',
+    visualMode:'الخلفية',visualModeSub:'معاينة فورية للخلفيات السينمائية دون تعديل بقية الإعدادات.',
+    applyTheme:'تطبيق الثيم',restoreDefault:'استعادة الافتراضي',chooseImage:'خلفية مخصصة',noBg:'بدون صورة',
+    activeBg:'المطبق حالياً',previewTag:'معاينة',customBg:'صورة مخصصة من الجهاز',
+    glassControls:'طبقات الزجاج والإضاءة',glassControlsSub:'اضبط شفافية البطاقات وتمويه الخلفية وسطوع الصورة مباشرة.',
+    opacity:'شفافية الواجهة',blur:'شدة Blur',brightness:'سطوع الخلفية',
+    paletteCard:'لوحة ألوان الكبسولة والسلوك',paletteCardSub:'الألوان المميزة وتقليل الحركة وظهور الكبسولة.',
+    reduceMotion:'تقليل الحركة',alwaysTop:'الكبسولة فوق الكل دائماً',
+    appPrefs:'تفضيلات التطبيق',appPrefsSub:'اللغة الأساسية وسلوك التشغيل مع النظام.',
+    uiLanguage:'لغة الواجهة',replyLanguage:'لغة الرد',startWindows:'التشغيل مع ويندوز',tray:'البقاء بجانب الساعة',
+    detailedLog:'السجل المفصل',openLog:'فتح مجلد السجل',
+    pointer:'مؤشر AeroPilot',pointerSub:'تحكم باللون والحجم والأثر وسلوك النقر.',
+    pointerColor:'لون المؤشر',pointerSize:'حجم المؤشر (%)',trail:'أثر الحركة',ripple:'حلقات النقر',pointerLabel:'بطاقة وصف الفعل',borrowMouse:'استعارة الماوس عند النقر',
+    scheduled:'المهام المجدولة',scheduledSub:'تشغيل الأوامر المحفوظة تلقائياً في مواعيدها.',
+    dailyEnabled:'تفعيل المهمة اليومية القديمة',dailyTime:'وقت المهمة اليومية',dailyText:'نص المهمة اليومية',runMissed:'تشغيل المهام الفائتة عند الفتح',
+    add:'إضافة',save:'حفظ',edit:'تعديل',delete:'حذف',daily:'يومياً',once:'مرة واحدة',enabled:'مفعلة',disabled:'متوقفة',noTasks:'لا توجد مهام مجدولة بعد. أضف مهمة من النموذج بالأسفل.',
+    voiceCard:'إعدادات الصوت والردود',voiceCardSub:'اضبط الميكروفون وحساسية السكوت والوضع الصامت.',
+    microphone:'الميكروفون',automatic:'تلقائي (الافتراضي)',silence:'مدة السكوت قبل إنهاء العبارة (ms)',echo:'إلغاء صدى إضافي',silent:'وضع الصامت (بدون صوت رد)',
+    apiCard:'مفتاح API والمزود',apiCardSub:'يُحفظ المفتاح بأمان في Windows Credential Manager ولا يُكتب أبداً في settings.json.',
+    apiKey:'مفتاح API',keySaved:'مفتاح محفوظ ✓',saveKey:'حفظ المفتاح',deleteKey:'حذف المفتاح',provider:'المزود المكتشف',
+    proxyCard:'خادم أو وسيط خاص (اختياري)',proxyCardSub:'اتصل بـ Proxy أو مزود متوافق مع OpenAI/Gemini.',
+    proxyUrl:'رابط الخادم HTTPS',serverKey:'مفتاح الخادم (اختياري)',serverStyle:'صيغة API',saveProxy:'حفظ الخادم',removeProxy:'إزالة الخادم',
+    modelsCard:'النماذج النشطة',modelsCardSub:'اختر نموذجي الصوت الحي والرؤية وحدّث القائمة من الخادم.',
+    liveModel:'نموذج الصوت الحي',visionModel:'نموذج الرؤية',refresh:'تحديث النماذج',
+    privacyCard:'حواجز الأمان والخصوصية',privacyCardSub:'تحكم واضح قبل أي فعل حساس أو التقاط شاشة.',
+    approval:'موافقة قبل الحذف والإرسال',terminalApproval:'موافقة على أوامر الطرفية والدفع',autoMode:'الوضع التلقائي (تجاوز طلبات الموافقة)',
+    capturePrivacy:'إخفاء الكبسولة من لقطات الشاشة',logPrivacy:'تسجيل تفاصيل الجلسات محلياً',
+    perfCard:'أداء الوكيل والتقاط الشاشة',perfCardSub:'وازن بين سرعة الاستجابة ودقة الرؤية.',
+    rounds:'أقصى عدد دورات',deadline:'مهلة المهمة (ثانية)',captureWidth:'عرض اللقطة (0 = الأصلية)',quality:'جودة JPEG',
+    captureMethod:'طريقة الالتقاط',fullScreen:'الشاشة كاملة',foreground:'النافذة الأمامية',uia:'قراءة عناصر الواجهة أولاً (UIA)',marks:'إظهار أرقام العناصر على اللقطة',
+    fastCard:'المسار السريع المحلي',fastCardSub:'تنفيذ الأوامر المعروفة فورياً بدون استدعاء النموذج.',
+    fastLane:'تفعيل الأوامر السريعة',fuzzy:'مطابقة تقريبية للأوامر',
+    notifTitle:'غير مفعّل في هذا الإصدار',
+    notifBody:'لا يتضمن تطبيق AeroPilot حالياً نظام إشعارات Windows Toast. التزاماً بعدم وضع عناصر شكلية غير عاملة، لم تُضَف مفاتيح وهمية هنا.',
+    shortcutCard:'اختصارات لوحة المفاتيح',shortcutCardSub:'تُحفظ القيمة مباشرة بصيغة مثل ctrl+space أو ctrl+shift+s.',
+    recordShortcut:'اختصار بدء التسجيل',stopShortcut:'اختصار إيقاف المهمة',
+    shortcutNote:'لا تتضمن هذه الصفحة مسجّل ضغطات مفاتيح آلي؛ اكتب الاختصار مباشرةً وسيُحفظ تلقائياً.',
+    aboutTag:'مساعد سطح مكتب سينمائي لويندوز بواجهات زجاجية محلية',
+    statThemes:'خلفيات محلية',statMode:'دقة الأصول',statNet:'بدون تحميل خارجي',
+    offline:'تعمل جميع الخلفيات والثيمات محلياً بالكامل دون اتصال إنترنت.',
+    sun:'شمس',pink:'وردي',green:'أخضر',auto:'تلقائي',arabic:'العربية',english:'الإنجليزية',french:'الفرنسية',gemini:'Gemini',openai:'OpenAI',
+    dunes:'كثبان (أزرق/ذهبي)',silk:'حرير (وردي)',night:'ليل (بنفسجي)',oasis:'واحة (أخضر)'
+  },
+  en:{
+    tagline:'Do more, smarter',footTitle:'Crafted for a better flow',localSettings:'Local saved settings',autosaved:'Auto-saved',savedNow:'Saved ✓',version:'Version',
+    appearance:'Appearance & Themes',appearanceDesc:'Choose cinematic local wallpapers and tune frosted glass depth.',
+    general:'General',generalDesc:'Language, startup behavior, pointer, and scheduled tasks.',
+    voice:'Voice & Microphone',voiceDesc:'Microphone selection, reply language, and live session behavior.',
+    ai:'AI & Models',aiDesc:'Manage providers, credentials, custom proxies, and active models.',
+    privacy:'Privacy & Security',privacyDesc:'Approval gates, capture exclusion, and session logging.',
+    performance:'Performance',performanceDesc:'Tune agent limits, capture quality, and local fast commands.',
+    notifications:'Notifications',notificationsDesc:'Windows notification support status in this build.',
+    shortcuts:'Shortcuts',shortcutsDesc:'Keyboard shortcuts for recording and stopping tasks.',
+    about:'About',aboutDesc:'Version details and bundled offline resources.',
+    visualMode:'Visual Theme',visualModeSub:'Preview wallpapers live without disturbing your other settings.',
+    applyTheme:'Apply Theme',restoreDefault:'Restore Default',chooseImage:'Custom Wallpaper',noBg:'No Photo',
+    activeBg:'Applied',previewTag:'Preview',customBg:'Custom image from device',
+    glassControls:'Glass Surface & Lighting',glassControlsSub:'Fine-tune card opacity, blur depth, and wallpaper brightness live.',
+    opacity:'Glass Opacity',blur:'Blur Depth',brightness:'Wallpaper Brightness',
+    paletteCard:'Capsule Palette & Behavior',paletteCardSub:'Accent palette, reduced motion, and always-on-top settings.',
+    reduceMotion:'Reduce motion',alwaysTop:'Capsule always on top',
+    appPrefs:'Application Preferences',appPrefsSub:'Display language and Windows startup behavior.',
+    uiLanguage:'Interface language',replyLanguage:'Reply language',startWindows:'Start with Windows',tray:'Keep in system tray',
+    detailedLog:'Detailed log',openLog:'Open log folder',
+    pointer:'AeroPilot Pointer',pointerSub:'Appearance, motion trail, and click behavior.',
+    pointerColor:'Pointer color',pointerSize:'Pointer size (%)',trail:'Motion trail',ripple:'Click ripples',pointerLabel:'Action label',borrowMouse:'Borrow mouse for clicks',
+    scheduled:'Scheduled Tasks',scheduledSub:'Run saved commands automatically at configured times.',
+    dailyEnabled:'Enable legacy daily task',dailyTime:'Daily task time',dailyText:'Daily task text',runMissed:'Run missed tasks when opened',
+    add:'Add',save:'Save',edit:'Edit',delete:'Delete',daily:'Daily',once:'Once',enabled:'Enabled',disabled:'Paused',noTasks:'No scheduled tasks yet. Add one below.',
+    voiceCard:'Voice & Reply Settings',voiceCardSub:'Configure microphone input, silence detection, and silent mode.',
+    microphone:'Microphone',automatic:'Automatic (default)',silence:'Silence endpoint (ms)',echo:'Extra echo cancellation',silent:'Silent mode (no spoken reply)',
+    apiCard:'API Key & Provider',apiCardSub:'Stored securely in Windows Credential Manager — never inside settings.json.',
+    apiKey:'API key',keySaved:'Key saved ✓',saveKey:'Save key',deleteKey:'Delete key',provider:'Detected provider',
+    proxyCard:'Custom Proxy or Server (Optional)',proxyCardSub:'Connect to a Gemini or OpenAI-compatible endpoint.',
+    proxyUrl:'HTTPS server URL',serverKey:'Server key (optional)',serverStyle:'API style',saveProxy:'Save server',removeProxy:'Remove server',
+    modelsCard:'Active Models',modelsCardSub:'Choose live voice and vision models or refresh from the server.',
+    liveModel:'Live voice model',visionModel:'Vision model',refresh:'Refresh models',
+    privacyCard:'Safety Gates & Privacy',privacyCardSub:'Explicit control over sensitive actions and captures.',
+    approval:'Approval before delete and send',terminalApproval:'Terminal and payment approval',autoMode:'Auto mode (skip prompts)',
+    capturePrivacy:'Hide capsule from screenshots',logPrivacy:'Record detailed local logs',
+    perfCard:'Agent Limits & Capture',perfCardSub:'Balance speed and visual accuracy.',
+    rounds:'Maximum rounds',deadline:'Task deadline (seconds)',captureWidth:'Capture width (0 = native)',quality:'JPEG quality',
+    captureMethod:'Capture method',fullScreen:'Full screen',foreground:'Foreground window',uia:'Read UI elements first (UIA)',marks:'Draw element markers',
+    fastCard:'Local Fast Lane',fastCardSub:'Execute exact commands locally with zero model latency.',
+    fastLane:'Enable fast commands',fuzzy:'Fuzzy command matching',
+    notifTitle:'Not implemented in this version',
+    notifBody:'Windows Toast notifications are not built into AeroPilot yet. No placeholder toggles were added here so every visible control stays functional.',
+    shortcutCard:'Keyboard Shortcuts',shortcutCardSub:'Values save automatically (e.g. ctrl+space or ctrl+shift+s).',
+    recordShortcut:'Record shortcut',stopShortcut:'Stop shortcut',
+    shortcutNote:'This page does not include a key-capture listener; enter shortcut combinations directly.',
+    aboutTag:'Cinematic Windows desktop assistant with local glass UI',
+    statThemes:'Local Wallpapers',statMode:'Asset Quality',statNet:'Offline Ready',
+    offline:'All bundled wallpapers and themes run 100% locally with zero external downloads.',
+    sun:'Sun',pink:'Pink',green:'Green',auto:'Automatic',arabic:'Arabic',english:'English',french:'French',gemini:'Gemini',openai:'OpenAI',
+    dunes:'Dunes (Blue/Gold)',silk:'Silk (Rose)',night:'Night (Violet)',oasis:'Oasis (Emerald)'
+  }
+};
+
+const SECTIONS=[
+  ['appearance','appearance','appearanceDesc'],
+  ['general','general','generalDesc'],
+  ['voice','voice','voiceDesc'],
+  ['ai','ai','aiDesc'],
+  ['privacy','privacy','privacyDesc'],
+  ['performance','performance','performanceDesc'],
+  ['shortcuts','shortcuts','shortcutsDesc'],
+  ['about','about','aboutDesc']
+];
+
+const PALETTES=[['dunes','#3B9EFF'],['silk','#FF8A9A'],['night','#9B86FF'],['oasis','#4CD4B0']];
+
+const ICONS={
+  appearance:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-4.6-4.6a1.5 1.5 0 0 0-2.1 0L6 18.7"/>',
+  general:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  voice:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/>',
+  ai:'<path d="M12 3a4 4 0 0 0-4 4v1a4 4 0 0 0-4 4v1a4 4 0 0 0 4 4v1a4 4 0 0 0 4 4"/><path d="M12 3a4 4 0 0 1 4 4v1a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4v1a4 4 0 0 1-4 4M9 12h6"/>',
+  privacy:'<path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/>',
+  performance:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',
+  notifications:'<path d="M18 9a6 6 0 0 0-12 0c0 6.5-3 7.5-3 9h18c0-1.5-3-2.5-3-9M9.5 21a2.5 2.5 0 0 0 5 0"/>',
+  shortcuts:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 8h1m4 0h1m4 0h1M6 12h1m4 0h1m4 0h1M8 16h8"/>',
+  about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/>',
+  spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/>'
+};
+const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||ICONS.general}</svg>`;
+
+let V={UiLanguage:'ar',Theme:'dunes',ThemeMode:'dark',ThemeBackground:'anime-cinematic',ThemeOpacity:70,ThemeBlur:20,ThemeBrightness:88,Tasks:[],_themes:DEFAULT_THEMES};
+let section='appearance',previewId='anime-cinematic',editingTaskId='',activeBgSlot='a',lastBgUrl='',toastTimer=null;
+
+const isEn=()=>V.UiLanguage==='en';
+const T=k=>(COPY[isEn()?'en':'ar']||{})[k]||k;
+const themes=()=>Array.isArray(V._themes)&&V._themes.length?V._themes:DEFAULT_THEMES;
+const findTheme=id=>themes().find(x=>x.id===id);
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const themeName=t=>t?(isEn()?t.nameEn:t.nameAr):'';
+const themeDesc=t=>t?(isEn()?t.descEn:t.descAr):'';
+
+function flashSaved(){
+  const el=$('#save-toast');
+  if(!el)return;
+  el.querySelector('span').textContent=T('savedNow');
+  el.classList.add('pulse');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{el.classList.remove('pulse');el.querySelector('span').textContent=T('autosaved')},1600);
+}
+
+function save(key,value,rerender=false){
+  V[key]=value;
+  send('set',key,value);
+  applyVisuals();
+  flashSaved();
+  if(rerender)render();
+}
+
+function setBackgroundCrossfade(url){
+  const safe=url?`url("${url.replaceAll('"','%22')}")`:'none';
+  if(safe===lastBgUrl)return;
+  lastBgUrl=safe;
+  const nextSlot=activeBgSlot==='a'?'b':'a';
+  const curEl=$('#bg-'+activeBgSlot),nextEl=$('#bg-'+nextSlot);
+  if(!url){curEl.classList.remove('show');nextEl.classList.remove('show');activeBgSlot=nextSlot;return}
+  nextEl.style.backgroundImage=safe;
+  requestAnimationFrame(()=>{
+    nextEl.classList.add('show');
+    curEl.classList.remove('show');
+  });
+  activeBgSlot=nextSlot;
+}
+
+function applyVisuals(){
+  const html=document.documentElement;
+  html.lang=isEn()?'en':'ar';
+  html.dir=isEn()?'ltr':'rtl';
+  html.dataset.mode='dark';
+  document.body.classList.toggle('reduce',!!V.ReduceMotion);
+
+  const tObj=findTheme(previewId==='custom'||previewId==='none'?V.ThemeBackground:previewId);
+  const palColor=(PALETTES.find(x=>x[0]===V.Theme)||PALETTES[0])[1];
+  const accent=V.Theme&&V.Theme!=='dunes'?palColor:(tObj?.accent||'#3B9EFF');
+  html.style.setProperty('--accent',accent);
+
+  // Smart proportional glass alpha so opacity=70 shows the wallpaper vividly!
+  const op=Math.max(30,Math.min(96,Number(V.ThemeOpacity??70)));
+  const cardAlpha=((op-30)/66*0.48+0.20).toFixed(3);
+  const railAlpha=((op-30)/66*0.42+0.30).toFixed(3);
+  html.style.setProperty('--card-alpha',cardAlpha);
+  html.style.setProperty('--rail-alpha',railAlpha);
+  html.style.setProperty('--glass-blur',`${Math.max(0,Math.min(48,Number(V.ThemeBlur??20)))}px`);
+  html.style.setProperty('--photo-brightness',`${Math.max(25,Math.min(100,Number(V.ThemeBrightness??88)))}%`);
+
+  let url='';
+  if(previewId==='custom')url=V._themeBackgroundUrl||'';
+  else if(previewId!=='none'){const hit=findTheme(previewId);url=hit?hit.url:''}
+  setBackgroundCrossfade(url);
+
+  $$('[data-copy]').forEach(e=>e.textContent=T(e.dataset.copy));
+}
+
+function renderNav(){
+  const nav=$('#nav');
+  nav.innerHTML='';
+  for(const [id,titleKey] of SECTIONS){
+    const b=document.createElement('button');
+    b.type='button';b.id='tab-'+id;b.setAttribute('role','tab');
+    b.setAttribute('aria-selected',String(section===id));
+    b.setAttribute('aria-current',section===id?'page':'false');
+    b.innerHTML=`<span class="nav-ic">${svg(id)}</span><span>${T(titleKey)}</span>`;
+    b.onclick=()=>{closeAllDropdowns();section=id;render();$('#content').scrollTop=0};
+    nav.append(b);
+  }
+}
+
+function card(title,sub,icon,body,extraClass=''){
+  return `<section class="card ${extraClass}"><div class="card-head"><div class="card-title">${title}</div></div>${body}</section>`;
+}
+function toggleHtml(key,label,help=''){
+  return `<div class="row"><div class="row-copy"><div class="row-name">${label}</div>${help?`<div class="row-help">${help}</div>`:''}</div><button class="switch" type="button" role="switch" aria-checked="${!!V[key]}" aria-label="${esc(label)}" data-toggle="${key}"></button></div>`;
+}
+function customSelectHtml(id,value,options,attr=''){
+  const current=options.find(([v])=>String(v)===String(value))||options[0]||['',''];
+  return `<div class="cselect" ${attr} data-value="${esc(value)}"><button type="button" class="cselect-btn" aria-haspopup="listbox" aria-expanded="false" id="${id}"><span class="cselect-val">${esc(current[1])}</span><svg class="cselect-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m4 6 4 4 4-4"/></svg></button><div class="cselect-menu" role="listbox">${options.map(([v,lbl])=>`<button type="button" class="cselect-opt" role="option" aria-selected="${String(v)===String(value)}" data-opt="${esc(v)}"><span>${esc(lbl)}</span>${String(v)===String(value)?'<span>✓</span>':''}</button>`).join('')}</div></div>`;
+}
+function selectRow(key,label,options,help=''){
+  return `<div class="row"><div class="row-copy"><div class="row-name">${label}</div>${help?`<div class="row-help">${help}</div>`:''}</div>${customSelectHtml('sel-'+key,V[key]??'',options,`data-cselect="${key}"`)}</div>`;
+}
+function inputRow(key,label,type,opts={},help=''){
+  return `<div class="row"><div class="row-copy"><div class="row-name">${label}</div>${help?`<div class="row-help">${help}</div>`:''}</div><input class="ctrl" type="${type}" value="${esc(V[key]??'')}" ${opts.min!==undefined?`min="${opts.min}"`:''} ${opts.max!==undefined?`max="${opts.max}"`:''} ${opts.placeholder?`placeholder="${esc(opts.placeholder)}"`:''} data-setting="${key}"></div>`;
+}
+
+function renderAppearance(){
+  const current=V.ThemeBackground||'anime-cinematic';
+
+  const modeHero=`
+    <div class="appearance-hero">
+      <div class="gallery-actions">
+        <button class="btn" type="button" id="custom-bg">${T('chooseImage')}</button>
+        <button class="btn" type="button" id="no-bg">${T('noBg')}</button>
+        <button class="btn" type="button" id="restore-theme">${T('restoreDefault')}</button>
+      </div>
+    </div>
+    <div class="gallery">${themes().map(t=>`
+      <button type="button" class="theme-card ${previewId===t.id?'previewing':''} ${current===t.id?'applied':''}" data-preview="${esc(t.id)}" aria-pressed="${previewId===t.id}" title="${esc(themeDesc(t))}">
+        <img src="${esc(t.thumb)}" alt="${esc(themeName(t))}" loading="eager">
+        <span class="theme-check" aria-hidden="true">✓</span>
+        <span class="theme-scrim">
+          <span class="theme-name">${esc(themeName(t))}</span>
+          <span class="theme-desc">${esc(themeDesc(t))}</span>
+        </span>
+      </button>`).join('')}</div>`;
+
+  const sliders=`<div class="sliders-grid">
+    ${[['ThemeOpacity',T('opacity'),30,96,'%'],['ThemeBlur',T('blur'),0,48,'px'],['ThemeBrightness',T('brightness'),25,100,'%']].map(([k,lbl,min,max,unit])=>`
+      <label class="slider-box">
+        <div class="slider-top"><span class="slider-label">${lbl}</span><output class="slider-val">${V[k]??(k==='ThemeOpacity'?70:k==='ThemeBlur'?20:88)}${unit}</output></div>
+        <input type="range" min="${min}" max="${max}" value="${V[k]??(k==='ThemeOpacity'?70:k==='ThemeBlur'?20:88)}" data-setting="${k}" data-unit="${unit}">
+      </label>`).join('')}
+  </div>`;
+
+  const palettes=`<div class="palettes">${PALETTES.map(([id,c])=>`
+    <button type="button" class="pal-btn ${V.Theme===id?'active':''}" data-palette="${id}">
+      <i class="swatch" style="background:${c}"></i><span>${T(id)}</span>
+    </button>`).join('')}</div>
+    <div class="divider"></div>
+    <div class="rows">${toggleHtml('ReduceMotion',T('reduceMotion'))}${toggleHtml('CapsuleAlwaysOnTop',T('alwaysTop'))}</div>`;
+
+  return `${card(T('visualMode'),T('visualModeSub'),'appearance',modeHero)}
+    ${card(T('glassControls'),T('glassControlsSub'),'performance',sliders)}
+    ${card(T('paletteCard'),T('paletteCardSub'),'spark',palettes)}`;
+}
+
+function renderGeneral(){
+  const prefs=`<div class="rows">
+    ${selectRow('UiLanguage',T('uiLanguage'),[['ar',T('arabic')],['en',T('english')]])}
+    ${toggleHtml('StartWithWindows',T('startWindows'))}
+    ${toggleHtml('KeepInTray',T('tray'))}
+    <div class="row"><div class="row-copy"><div class="row-name">${T('detailedLog')}</div></div><div class="inline-group"><button class="btn sm" type="button" id="open-log">${T('openLog')}</button><button class="switch" type="button" role="switch" aria-checked="${!!V.DetailedLog}" aria-label="${T('detailedLog')}" data-toggle="DetailedLog"></button></div></div>
+  </div>`;
+  const ptr=`<div class="rows">
+    ${selectRow('PointerColor',T('pointerColor'),[['#FFB423',T('sun')],['#FF6B6F',T('pink')],['#5FE0AC',T('green')]])}
+    ${inputRow('PointerSizePercent',T('pointerSize'),'number',{min:25,max:400})}
+    ${toggleHtml('PointerTrail',T('trail'))}
+    ${toggleHtml('PointerRipple',T('ripple'))}
+    ${toggleHtml('PointerLabel',T('pointerLabel'))}
+    ${toggleHtml('BorrowMouse',T('borrowMouse'))}
+  </div>`;
+  const daily=`<div id="tasks"></div><div class="rows">
+    ${V.DailyTaskEnabled?`
+    ${toggleHtml('DailyTaskEnabled',T('dailyEnabled'))}
+    ${inputRow('DailyTaskTime',T('dailyTime'),'time')}
+    ${inputRow('DailyTaskText',T('dailyText'),'text')}`:''}
+    ${toggleHtml('RunMissedOnOpen',T('runMissed'))}
+  </div>`;
+  return `<div class="grid-2">${card(T('appPrefs'),T('appPrefsSub'),'general',prefs)}${card(T('pointer'),T('pointerSub'),'spark',ptr)}</div>
+    ${card(T('scheduled'),T('scheduledSub'),'performance',daily)}`;
+}
+
+function renderVoice(){
+  const mics=[['',T('automatic')],...((V._mics||[]).map(m=>[m,m]))];
+  const body=`<div class="rows">
+    ${selectRow('Language',T('replyLanguage'),[['auto',T('auto')],['ar',T('arabic')],['en',T('english')],['fr',T('french')]])}
+    ${selectRow('MicDeviceName',T('microphone'),mics)}
+    ${inputRow('SilenceMs',T('silence'),'number',{min:50,max:5000})}
+    ${toggleHtml('EchoCancellation',T('echo'))}
+    ${toggleHtml('SilentMode',T('silent'))}
+  </div>`;
+  return card(T('voiceCard'),T('voiceCardSub'),'voice',body);
+}
+
+function renderAi(){
+  const api=`<div class="rows">
+    <div class="row">
+      <div class="row-copy"><div class="row-name">${T('apiKey')}</div><div class="row-help">${V._apiKeySet?T('keySaved'):T('apiCardSub')}</div></div>
+      <div class="inline-group">
+        <input class="ctrl" id="api-key" type="password" autocomplete="off" placeholder="AIza… / sk-…">
+        <button class="btn primary" type="button" id="key-save">${T('saveKey')}</button>
+        ${V._apiKeySet?`<button class="btn danger" type="button" id="key-delete">${T('deleteKey')}</button>`:''}
+      </div>
+    </div>
+    <div class="row"><div class="row-copy"><div class="row-name">${T('provider')}</div></div><span class="ver-pill">${esc(V._providerName||V.Provider||'—')}</span></div>
+  </div>`;
+  const proxy=`<div class="rows">
+    ${inputRow('ApiBaseUrl',T('proxyUrl'),'url',{placeholder:'https://...'})}
+    ${selectRow('ApiStyle',T('serverStyle'),[['gemini',T('gemini')],['openai',T('openai')]])}
+    <div class="row"><div class="row-copy"><div class="row-name">${T('serverKey')}</div></div><input class="ctrl" id="proxy-key" type="password" autocomplete="off" placeholder="${V._proxyKeySet?T('keySaved'):T('serverKey')}"></div>
+    <div class="row"><div class="inline-group"><button class="btn primary" type="button" id="proxy-save">${T('saveProxy')}</button><button class="btn danger" type="button" id="proxy-delete">${T('removeProxy')}</button></div></div>
+  </div>`;
+  const modelControl=(key,label,listName)=>{
+    const list=V[listName]||[];
+    return list.length?selectRow(key,label,list.map(m=>[m,m])):inputRow(key,label,'text',{placeholder:label});
+  };
+  const models=`<div class="rows">
+    ${modelControl('LiveModel',T('liveModel'),'_liveModels')}
+    ${modelControl('VisionModel',T('visionModel'),'_visionModels')}
+    <div class="row"><div class="inline-group"><button class="btn" type="button" id="models-refresh">↻ ${T('refresh')}</button>${V._modelError?`<span class="row-help">${esc(V._modelError)}</span>`:''}</div></div>
+  </div>`;
+  return `${card(T('apiCard'),T('apiCardSub'),'ai',api)}
+    <div class="grid-2">${card(T('proxyCard'),T('proxyCardSub'),'general',proxy)}${card(T('modelsCard'),T('modelsCardSub'),'spark',models)}</div>`;
+}
+
+function renderPrivacy(){
+  return card(T('privacyCard'),T('privacyCardSub'),'privacy',`<div class="rows">
+    ${toggleHtml('RequireApprovalForDestructive',T('approval'))}
+    ${toggleHtml('RequireApprovalTerminalPayment',T('terminalApproval'))}
+    ${toggleHtml('AutoMode',T('autoMode'))}
+    ${toggleHtml('HideFromCapture',T('capturePrivacy'))}
+  </div>`);
+}
+
+function renderPerformance(){
+  const main=`<div class="rows">
+    ${inputRow('DeepMaxRounds',T('rounds'),'number',{min:1,max:100})}
+    ${inputRow('DeepDeadlineSeconds',T('deadline'),'number',{min:5,max:600})}
+    ${inputRow('CaptureMaxWidth',T('captureWidth'),'number',{min:0,max:4096})}
+    ${inputRow('JpegQuality',T('quality'),'number',{min:1,max:100})}
+    ${selectRow('CaptureMethod',T('captureMethod'),[['fullscreen',T('fullScreen')],['foreground',T('foreground')]])}
+    ${toggleHtml('UiaFirst',T('uia'))}
+    ${toggleHtml('MarkElements',T('marks'))}
+  </div>`;
+  const fast=`<div class="rows">
+    ${toggleHtml('FastLaneEnabled',T('fastLane'))}
+    ${toggleHtml('FuzzyMatching',T('fuzzy'))}
+  </div>`;
+  return `${card(T('perfCard'),T('perfCardSub'),'performance',main)}${card(T('fastCard'),T('fastCardSub'),'spark',fast)}`;
+}
+
+function renderShortcuts(){
+  return card(T('shortcutCard'),T('shortcutCardSub'),'shortcuts',`<div class="grid-2">
+    <label class="slider-box"><div class="row-name" style="margin-bottom:8px">${T('recordShortcut')}</div><input class="ctrl ctrl-wide" type="text" value="${esc(V.RecordShortcut??'')}" placeholder="ctrl+space" data-setting="RecordShortcut" style="direction:ltr"></label>
+    <label class="slider-box"><div class="row-name" style="margin-bottom:8px">${T('stopShortcut')}</div><input class="ctrl ctrl-wide" type="text" value="${esc(V.StopShortcut??'')}" placeholder="ctrl+shift+s" data-setting="StopShortcut" style="direction:ltr"></label>
+  </div>`);
+}
+
+function renderAbout(){
+  return card('AeroPilot',T('aboutTag'),'about',`<div class="about-hero">
+    <div class="about-logo"><svg viewBox="0 0 34 34" fill="none"><path d="M5 6 28 13 17.5 17.5 13 28Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="22.5" cy="22.5" r="2.6" fill="currentColor"/><circle cx="27.5" cy="27.5" r="1.8" fill="currentColor" opacity=".82"/></svg></div>
+    <div><div class="about-title">AeroPilot</div><div class="card-sub">${T('version')} ${esc(V._appVersion||'1.0.0')}</div></div>
+  </div>`);
+}
+
+function renderTasks(){
+  const box=$('#tasks');if(!box)return;
+  const tasks=V.Tasks||[];
+  box.innerHTML=`<div class="task-list">${tasks.map(t=>`
+    <div class="task-row">
+      <div class="task-info">
+        <div class="task-text">${esc(t.Text)}</div>
+        <div class="task-meta">${esc(t.Time)} · ${t.Repeat==='once'?T('once'):T('daily')} · ${t.Enabled?T('enabled'):T('disabled')}</div>
+      </div>
+      <div class="inline-group">
+        <button class="switch" type="button" role="switch" aria-checked="${!!t.Enabled}" data-task-toggle="${esc(t.Id)}"></button>
+        <button class="btn sm" type="button" data-task-edit="${esc(t.Id)}">${T('edit')}</button>
+        <button class="btn sm danger" type="button" data-task-delete="${esc(t.Id)}">${T('delete')}</button>
+      </div>
+    </div>`).join('')||`<div class="empty">${T('noTasks')}</div>`}</div>
+    <div class="task-form">
+      <input class="ctrl ctrl-wide" id="task-text" placeholder="${T('dailyText')}">
+      <input class="ctrl" id="task-time" type="time" value="09:00">
+      ${customSelectHtml('task-repeat-btn','daily',[['daily',T('daily')],['once',T('once')]],'id="task-repeat-dd"')}
+      <button class="btn primary" type="button" id="task-add">${T('add')}</button>
+    </div>`;
+
+  let repeatVal='daily';
+  const repDd=$('#task-repeat-dd');
+  wireSingleDropdown(repDd,val=>{repeatVal=val});
+  box.querySelectorAll('[data-task-toggle]').forEach(b=>b.onclick=()=>{
+    const t=tasks.find(x=>x.Id===b.dataset.taskToggle);
+    if(t)send('task_save',null,{...t,Enabled:!t.Enabled});
+  });
+  box.querySelectorAll('[data-task-edit]').forEach(b=>b.onclick=()=>{
+    const t=tasks.find(x=>x.Id===b.dataset.taskEdit);if(!t)return;
+    editingTaskId=t.Id;
+    $('#task-text').value=t.Text;
+    $('#task-time').value=t.Time;
+    repeatVal=t.Repeat==='once'?'once':'daily';
+    repDd.dataset.value=repeatVal;
+    repDd.querySelector('.cselect-val').textContent=repeatVal==='once'?T('once'):T('daily');
+    $('#task-add').textContent=T('save');
+  });
+  box.querySelectorAll('[data-task-delete]').forEach(b=>b.onclick=()=>send('task_delete',null,b.dataset.taskDelete));
+  $('#task-add').onclick=()=>{
+    const text=$('#task-text').value.trim(),time=$('#task-time').value;
+    if(!text||!time)return;
+    if(editingTaskId){
+      const task=tasks.find(x=>x.Id===editingTaskId);
+      if(task)send('task_save',null,{...task,Text:text,Time:time,Repeat:repeatVal});
+      editingTaskId='';
+    }else{
+      send('task_save',null,{Id:'',Text:text,Time:time,Repeat:repeatVal,Enabled:true,LastRun:''});
+    }
+    $('#task-text').value='';
+    $('#task-add').textContent=T('add');
+  };
+}
+
+function closeAllDropdowns(){
+  $$('.cselect.open').forEach(dd=>{
+    dd.classList.remove('open');
+    dd.querySelector('.cselect-btn')?.setAttribute('aria-expanded','false');
+    dd.closest('.card')?.classList.remove('has-open-dd');
+  });
+}
+
+function wireSingleDropdown(dd,onChange){
+  if(!dd)return;
+  const btn=dd.querySelector('.cselect-btn');
+  const valSpan=dd.querySelector('.cselect-val');
+  btn.onclick=e=>{
+    e.stopPropagation();
+    const wasOpen=dd.classList.contains('open');
+    closeAllDropdowns();
+    if(!wasOpen){
+      dd.classList.add('open');
+      btn.setAttribute('aria-expanded','true');
+      dd.closest('.card')?.classList.add('has-open-dd');
+    }
+  };
+  dd.querySelectorAll('.cselect-opt').forEach(opt=>opt.onclick=e=>{
+    e.stopPropagation();
+    const v=opt.dataset.opt;
+    dd.dataset.value=v;
+    valSpan.textContent=opt.querySelector('span').textContent;
+    dd.querySelectorAll('.cselect-opt').forEach(o=>{
+      const sel=o===opt;
+      o.setAttribute('aria-selected',String(sel));
+      const tick=o.querySelectorAll('span')[1];
+      if(sel&&!tick)o.insertAdjacentHTML('beforeend','<span>✓</span>');
+      if(!sel&&tick)tick.remove();
+    });
+    closeAllDropdowns();
+    onChange(v);
+  });
+}
+
+function wireControls(){
+  $$('[data-setting]').forEach(el=>{
+    const k=el.dataset.setting;
+    if(el.type==='range'){
+      el.oninput=()=>{
+        const out=el.previousElementSibling?.querySelector('output');
+        if(out)out.textContent=el.value+(el.dataset.unit||'');
+        V[k]=Number(el.value);
+        applyVisuals();
+      };
+      el.onchange=()=>save(k,Number(el.value));
+    }else{
+      el.onchange=()=>{
+        const val=el.type==='number'?Number(el.value):el.value;
+        save(k,val);
+      };
+    }
+  });
+  $$('[data-toggle]').forEach(el=>el.onclick=()=>{
+    const k=el.dataset.toggle;
+    save(k,!V[k],k==='UiLanguage');
+    el.setAttribute('aria-checked',String(!!V[k]));
+  });
+  $$('[data-cselect]').forEach(dd=>{
+    const k=dd.dataset.cselect;
+    wireSingleDropdown(dd,val=>save(k,val,k==='UiLanguage'));
+  });
+
+  // Appearance specials
+  $$('[data-preview]').forEach(btn=>btn.onclick=()=>{
+    previewId=btn.dataset.preview;
+    save('ThemeBackground',previewId,true);
+  });
+  $('#no-bg')?.addEventListener('click',()=>{
+    previewId='none';
+    save('ThemeBackground','none',true);
+  });
+  $('#custom-bg')?.addEventListener('click',()=>send('theme_background_pick'));
+  $('#restore-theme')?.addEventListener('click',()=>{
+    V.Theme='dunes';V.ThemeMode='dark';V.ThemeBackground='anime-cinematic';
+    V.CustomThemeBackgroundPath='';V.ThemeOpacity=70;V.ThemeBlur=20;V.ThemeBrightness=88;
+    previewId='anime-cinematic';
+    send('theme_background_clear');
+    flashSaved();
+    render();
+  });
+  $$('[data-palette]').forEach(b=>b.onclick=()=>save('Theme',b.dataset.palette,true));
+
+  // General / AI specials
+  $('#open-log')?.addEventListener('click',()=>send('log'));
+  $('#key-save')?.addEventListener('click',()=>{
+    const inp=$('#api-key');
+    if(inp.value.trim()){send('apikey_save',null,inp.value.trim());inp.value=''}
+  });
+  $('#key-delete')?.addEventListener('click',()=>send('apikey_delete'));
+  $('#proxy-save')?.addEventListener('click',()=>{
+    if(host)host.postMessage({type:'proxy_save',url:V.ApiBaseUrl||'',value:$('#proxy-key')?.value.trim()||'',style:V.ApiStyle||'gemini'});
+  });
+  $('#proxy-delete')?.addEventListener('click',()=>send('proxy_delete'));
+  $('#models-refresh')?.addEventListener('click',()=>send('models_refresh'));
+}
+
+function render(){
+  applyVisuals();
+  renderNav();
+  const info=SECTIONS.find(x=>x[0]===section)||SECTIONS[0];
+  $('#page-icon').innerHTML=svg(info[0]);
+  $('#page-title').textContent=T(info[1]);
+  $('#page-desc').textContent=T(info[2]);
+  const body=
+    section==='appearance'?renderAppearance():
+    section==='general'?renderGeneral():
+    section==='voice'?renderVoice():
+    section==='ai'?renderAi():
+    section==='privacy'?renderPrivacy():
+    section==='performance'?renderPerformance():
+    section==='shortcuts'?renderShortcuts():
+    renderAbout();
+  $('#content').innerHTML=`<div class="section-view">${body}</div>`;
+  wireControls();
+  if(section==='general')renderTasks();
+}
+
+// Native window controls & frameless dragging
+$('#win-min').onclick=()=>send('minimize');
+$('#win-max').onclick=()=>send('maximize');
+$('#win-close').onclick=()=>send('close');
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(document.querySelector('.cselect.open'))closeAllDropdowns();
+    else send('close');
+  }
+});
+document.addEventListener('click',closeAllDropdowns);
+for(const el of [$('#drag-top'),$('#drag-brand')]){
+  el.addEventListener('mousedown',e=>{
+    if(e.button!==0||e.target.closest('button,input,.win-btns'))return;
+    send('drag');
+  });
+  el.addEventListener('dblclick',e=>{
+    if(e.target.closest('button,input,.win-btns'))return;
+    send('maximize');
+  });
+}
+
+if(host){
+  host.addEventListener('message',e=>{
+    const prevBg=V.ThemeBackground;
+    V={...V,...e.data};
+    if(!previewId||prevBg!==V.ThemeBackground){
+      previewId=V.ThemeBackground||'anime-cinematic';
+    }
+    render();
+  });
+}
+render();
+if(host)host.postMessage({type:'ready'});
+</script>
+</body>
+</html>

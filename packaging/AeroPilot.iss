@@ -5,7 +5,7 @@
   #error OutputRoot must point to the release folder
 #endif
 #ifndef ReleaseVersion
-  #define ReleaseVersion "0.4.2"
+  #define ReleaseVersion "1.0.0"
 #endif
 #ifndef ReleaseAppId
   #define ReleaseAppId "AeroPilot.Desktop"
@@ -14,7 +14,7 @@
   #define OutputName "AeroPilot-Setup"
 #endif
 #ifndef ReleaseNumeric
-  #define ReleaseNumeric "0.4.2.0"
+  #define ReleaseNumeric "1.0.0.0"
 #endif
 
 [Setup]
@@ -36,6 +36,7 @@ UninstallFilesDir={app}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+CloseApplications=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"

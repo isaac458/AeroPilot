@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AeroPilot Capsule</title>
+<style>
+@property --a{syntax:"<angle>";inherits:true;initial-value:0deg}
+
+:root{
+  --accent:#3B9EFF;
+  --accent-2:color-mix(in srgb,var(--accent) 62%,#ffffff);
+  --accent-deep:color-mix(in srgb,var(--accent) 70%,#0b152a);
+  --danger:#FF5E7E;
+  --ok:#3BE3A5;
+  --font:'Alexandria','Segoe UI Variable Display','Segoe UI',Tahoma,sans-serif;
+  --base:#0B1324;
+  --surface:rgba(10,18,34,.76);
+  --surface-edge:rgba(255,255,255,.18);
+  --paper:#F4F8FF;
+  --muted:rgba(218,232,250,.70);
+  --btn-bg:rgba(255,255,255,.09);
+  --btn-hover:rgba(255,255,255,.18);
+  --btn-border:rgba(255,255,255,.16);
+  --capsule-photo:none;
+  --capsule-brightness:88%;
+  --capsule-blur:20px;
+}
+
+*{box-sizing:border-box;margin:0}
+html,body{
+  width:100%;height:100%;overflow:hidden;
+  background:transparent!important;color:var(--paper);
+  font:400 12.5px/1.35 var(--font);
+  user-select:none;
+}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+
+/* Floating glass capsule with true GPU anti-aliased edge + soft ambient shadow */
+#cap{
+  position:absolute;top:14px;left:50%;transform:translateX(-50%);
+  width:54px;min-height:54px;padding:4px;
+  border-radius:999px;
+  border:2px solid transparent;
+  background:
+    linear-gradient(rgba(10,18,34,.86),rgba(10,18,34,.86)) padding-box,
+    conic-gradient(from var(--a),
+      rgba(255,255,255,.16) 0deg,
+      color-mix(in srgb,var(--accent) 45%,transparent) 32deg,
+      var(--accent) 76deg,
+      color-mix(in srgb,var(--accent-2) 86%,#ffffff) 112deg,
+      #f2fcff 124deg,
+      var(--accent-2) 140deg,
+      rgba(255,255,255,.16) 190deg,
+      rgba(255,255,255,.10) 360deg) border-box;
+  box-shadow:
+    0 6px 16px rgba(0,0,0,.38),
+    0 0 10px color-mix(in srgb,var(--accent) 28%,transparent);
+  animation:ringSpin 3.6s linear infinite;
+  transition:
+    width .50s cubic-bezier(.34,1.38,.5,1),
+    border-radius .34s cubic-bezier(.22,1,.36,1),
+    padding .28s ease;
+  overflow:hidden;
+  isolation:isolate;
+}
+/* Tight, subtle inward sheen synced to the rotating rim */
+#cap::before{
+  content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;padding:2px;
+  background:
+    conic-gradient(from var(--a),
+      transparent 0deg,
+      color-mix(in srgb,var(--accent) 40%,transparent) 58deg,
+      color-mix(in srgb,var(--accent-2) 82%,#fff) 118deg,
+      var(--accent) 144deg,
+      transparent 190deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  filter:blur(2px);
+  opacity:.38;
+  pointer-events:none;
+}
+
+#cap.open{width:414px;padding:4px 6px}
+#cap[data-s="listen"]{animation-duration:1.5s}
+#cap[data-s="work"]{animation-duration:1.2s}
+#cap[data-s="done"]{
+  background:
+    linear-gradient(var(--base),var(--base)) padding-box,
+    conic-gradient(from var(--a),
+      rgba(59,227,165,.18),
+      var(--ok) 74deg,
+      #d6ffef 118deg,
+      rgba(59,227,165,.18) 190deg,
+      rgba(59,227,165,.14) 360deg) border-box;
+  animation-duration:2.6s;
+}
+#cap[data-s="done"]::before{
+  background:
+    conic-gradient(from var(--a),
+      transparent 0deg,
+      rgba(59,227,165,.48) 58deg,
+      #c6ffe7 116deg,
+      var(--ok) 144deg,
+      transparent 192deg);
+}
+#cap[data-s="ask"]{
+  width:414px;border-radius:24px;padding:9px 10px 10px;
+  background:
+    linear-gradient(var(--base),var(--base)) padding-box,
+    conic-gradient(from var(--a),
+      rgba(255,94,126,.18),
+      var(--danger) 74deg,
+      #ffdce6 118deg,
+      rgba(255,94,126,.18) 190deg,
+      rgba(255,94,126,.14) 360deg) border-box;
+  animation-duration:2.2s;
+}
+#cap[data-s="ask"]::before{
+  background:
+    conic-gradient(from var(--a),
+      transparent 0deg,
+      rgba(255,94,126,.48) 58deg,
+      #ffd0dc 116deg,
+      var(--danger) 144deg,
+      transparent 192deg);
+}
+
+/* Clipped wallpaper glass interior */
+.cap-bg{
+  position:absolute;inset:0;z-index:-2;border-radius:inherit;
+  background-image:var(--capsule-photo);
+  background-size:cover;background-position:center;
+  filter:brightness(var(--capsule-brightness)) blur(clamp(2px, calc(var(--capsule-blur) * .38), 14px)) saturate(1.16);
+  transform:scale(1.12);
+  opacity:.58;
+  transition:opacity .35s ease,filter .3s ease;
+  pointer-events:none;
+}
+.cap-tint{
+  position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.09) 0%,transparent 48%),
+    var(--surface);
+  box-shadow:inset 0 1px 0 var(--surface-edge),inset 0 -1px 0 rgba(0,0,0,.20);
+  pointer-events:none;
+}
+
+/* Bottom sweeping progress light while working */
+.cap-progress{
+  position:absolute;left:16px;right:16px;bottom:0;height:2px;border-radius:99px;
+  overflow:hidden;opacity:0;pointer-events:none;transition:opacity .25s ease;
+}
+#cap[data-s="work"] .cap-progress{opacity:1}
+.cap-progress::after{
+  content:"";position:absolute;inset-block:0;width:36%;border-radius:99px;
+  background:linear-gradient(90deg,transparent,var(--accent-2),transparent);
+  animation:sweep 1.2s ease-in-out infinite;
+}
+
+/* Main row */
+.row{
+  position:relative;z-index:1;
+  display:flex;align-items:center;gap:8px;min-height:42px;
+}
+
+/* Jewel orb with spinning arc (work) & expanding pulse (listen) + mouse hover */
+#orb{
+  position:relative;width:42px;height:42px;flex:none;border-radius:50%;
+  display:grid;place-items:center;color:#fff;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--accent-2) 60%,var(--accent)),color-mix(in srgb,var(--accent) 88%,var(--accent-deep)));
+  box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 48%,transparent),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .24s cubic-bezier(.34,1.5,.5,1),filter .18s ease,background .25s ease,box-shadow .25s ease;
+}
+#orb:hover{transform:rotate(-8deg) scale(1.08);filter:brightness(1.08)}
+#orb:active{transform:scale(.92)}
+#orb svg{width:21px;height:21px;display:block}
+#orb .ic-check,#orb .ic-ask{display:none}
+#cap[data-s="done"] #orb{
+  background:linear-gradient(145deg,#5ef0bc,#17b881);
+  box-shadow:0 4px 16px rgba(59,227,165,.48),inset 0 1px 0 rgba(255,255,255,.6);
+}
+#cap[data-s="done"] #orb .ic-logo{display:none}
+#cap[data-s="done"] #orb .ic-check{display:block}
+#cap[data-s="ask"] #orb{
+  background:linear-gradient(145deg,#ff8fa0,#e03c5a);
+  box-shadow:0 4px 16px rgba(255,94,126,.48),inset 0 1px 0 rgba(255,255,255,.55);
+}
+#cap[data-s="ask"] #orb .ic-logo{display:none}
+#cap[data-s="ask"] #orb .ic-ask{display:block}
+
+/* Orb animated halos */
+#orb::before,#orb::after{
+  content:"";position:absolute;inset:-2px;border-radius:50%;
+  border:2px solid transparent;pointer-events:none;opacity:0;
+}
+#cap[data-s="work"] #orb::after{
+  opacity:1;border-top-color:#fff;border-inline-end-color:var(--accent-2);
+  animation:orbSpin .82s linear infinite;
+}
+#cap[data-s="listen"] #orb::before{
+  opacity:1;border-color:color-mix(in srgb,var(--accent-2) 78%,transparent);
+  animation:orbPulse 1.35s ease-out infinite;
+}
+#cap[data-s="listen"] #orb::after{
+  opacity:1;border-color:color-mix(in srgb,var(--accent) 62%,transparent);
+  animation:orbPulse 1.35s ease-out .55s infinite;
+}
+
+/* Smooth folding collapse / pop open */
+#cap:not(.open) .row > :not(#orb){display:none!important}
+#cap:not(.open) .row{justify-content:center;gap:0}
+#cap.open .row > :not(#orb){animation:popIn .34s cubic-bezier(.22,1,.36,1) both}
+
+/* Input (idle open) */
+#in{
+  flex:1;min-width:0;height:36px;padding:0 8px;
+  background:transparent;border:0;outline:none;
+  color:var(--paper);caret-color:var(--accent-2);
+  font-size:12.5px;font-weight:400;
+}
+#in::placeholder{color:var(--muted)}
+
+/* Compact status text — hidden in idle so no oversized "جاهز" */
+#st{
+  font-size:12px;font-weight:500;color:var(--paper);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  min-width:0;padding-inline:2px;
+}
+#cap[data-s="idle"] #st{display:none}
+#cap[data-s="listen"] #st{flex:none;max-width:98px}
+#cap[data-s="work"] #st,#cap[data-s="done"] #st,#cap[data-s="ask"] #st{flex:1}
+
+/* Glowing audio bars (listen) */
+#wave{
+  display:none;flex:1;min-width:54px;height:24px;
+  align-items:center;justify-content:center;gap:3px;
+}
+#cap[data-s="listen"] #wave{display:flex}
+#wave i{
+  display:block;width:3px;height:100%;border-radius:99px;
+  background:linear-gradient(180deg,var(--accent-2),var(--accent));
+  animation:waveBar .68s ease-in-out infinite alternate;
+}
+
+/* Frosted circular icon buttons (mic / gear) with smooth mouse hover */
+.ic{
+  width:34px;height:34px;flex:none;border-radius:50%;
+  display:grid;place-items:center;
+  background:var(--btn-bg);border:1px solid var(--btn-border);
+  color:var(--paper);
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .2s cubic-bezier(.34,1.5,.5,1),box-shadow .2s ease;
+}
+.ic:hover{
+  background:var(--btn-hover);
+  border-color:color-mix(in srgb,var(--accent) 58%,transparent);
+  color:var(--accent-2);
+  transform:scale(1.07);
+  box-shadow:0 0 14px color-mix(in srgb,var(--accent) 30%,transparent);
+}
+.ic:active{transform:scale(.94)}
+.ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.divider-v{width:1px;height:18px;background:var(--btn-border);flex:none}
+#cap:not([data-s="idle"]) #mic,
+#cap:not([data-s="idle"]) #gear,
+#cap:not([data-s="idle"]) .divider-v{display:none!important}
+
+/* Redesigned sleek smoked-glass Stop button (modern & cohesive!) */
+#stop{
+  display:none;flex:none;align-items:center;gap:6px;
+  height:30px;padding:0 11px;border-radius:99px;
+  font-size:11.5px;font-weight:500;white-space:nowrap;
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.20);
+  color:var(--paper);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .2s ease;
+}
+#stop .stop-dot{
+  width:8px;height:8px;border-radius:2.5px;flex:none;
+  background:var(--danger);
+  box-shadow:0 0 8px rgba(255,94,126,.65);
+  transition:transform .18s ease;
+}
+#stop:hover{
+  background:rgba(255,94,126,.22);
+  border-color:rgba(255,120,148,.58);
+  color:#fff;
+  transform:scale(1.03);
+  box-shadow:0 0 14px rgba(255,94,126,.28);
+}
+#stop:hover .stop-dot{transform:scale(1.12)}
+#stop:active{transform:scale(.95)}
+#cap[data-s="listen"] #stop,
+#cap[data-s="work"] #stop,
+#cap[data-s="done"] #stop{display:inline-flex}
+#cap[data-s="done"] #stop .stop-dot{background:var(--ok);box-shadow:0 0 8px rgba(59,227,165,.55);border-radius:50%}
+
+/* Ask / approval drawer */
+#ask{
+  display:none;position:relative;z-index:1;
+  margin-top:8px;padding:9px 5px 2px;
+  border-top:1px solid var(--btn-border);
+  min-width:388px;
+}
+#cap[data-s="ask"] #ask{display:block;animation:popIn .26s ease both}
+#q{
+  display:block;font-size:12px;font-weight:400;line-height:1.5;
+  color:var(--paper);max-height:92px;overflow-y:auto;
+  margin-bottom:10px;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent;
+}
+#q::-webkit-scrollbar{width:5px}
+#q::-webkit-scrollbar-thumb{border-radius:99px;background:rgba(255,255,255,.28)}
+.ask-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ask-btn{
+  height:34px;border-radius:11px;font-size:12px;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:filter .18s ease,background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .2s ease;
+}
+.ask-btn:hover{transform:translateY(-1px)}
+.ask-btn:active{transform:translateY(0)}
+.ask-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+#yes{
+  color:#fff;
+  background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 92%,var(--accent-deep)),color-mix(in srgb,var(--accent-2) 60%,var(--accent)));
+  border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 38%,transparent);
+}
+#yes:hover{filter:brightness(1.08);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 50%,transparent)}
+#no{
+  color:var(--paper);
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.20);
+}
+#no:hover{background:rgba(255,94,126,.22);border-color:rgba(255,120,148,.58);color:#fff}
+
+@keyframes ringSpin{to{--a:360deg}}
+@keyframes orbSpin{to{transform:rotate(360deg)}}
+@keyframes orbPulse{0%{transform:scale(.98);opacity:.85}100%{transform:scale(1.36);opacity:0}}
+@keyframes waveBar{from{transform:scaleY(.22);opacity:.48}to{transform:scaleY(1);opacity:1}}
+@keyframes sweep{0%{inset-inline-start:-36%}100%{inset-inline-start:100%}}
+@keyframes popIn{from{opacity:0;transform:scale(.90)}to{opacity:1;transform:none}}
+
+.reduce *,.reduce *::before,.reduce *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="cap" data-s="idle">
+  <div class="cap-bg" id="cap-bg" aria-hidden="true"></div>
+  <div class="cap-tint" aria-hidden="true"></div>
+  <div class="row">
+    <button id="orb" type="button" aria-label="AeroPilot">
+      <svg class="ic-logo" viewBox="0 0 34 34" fill="none">
+        <path d="M5 6 28 13 17.5 17.5 13 28Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="22.5" cy="22.5" r="2.6" fill="currentColor"/>
+        <circle cx="27.5" cy="27.5" r="1.8" fill="currentColor" opacity=".82"/>
+      </svg>
+      <svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m5 12.5 4.5 4.5L19 7.5"/>
+      </svg>
+      <svg class="ic-ask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 8v5m0 4h.01"/>
+      </svg>
+    </button>
+    <span id="st"></span>
+    <input id="in" type="text" autocomplete="off" spellcheck="false">
+    <div id="wave" aria-hidden="true"></div>
+    <button id="stop" type="button"><span class="stop-dot" aria-hidden="true"></span><span id="stop-lbl"></span></button>
+    <span class="divider-v" aria-hidden="true"></span>
+    <button id="mic" class="ic" type="button" aria-label="Microphone">
+      <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg>
+    </button>
+    <button id="gear" class="ic" type="button" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+  <div id="ask">
+    <div id="q"></div>
+    <div class="ask-actions">
+      <button id="yes" class="ask-btn" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span id="yes-lbl"></span></button>
+      <button id="no" class="ask-btn" type="button"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg><span id="no-lbl"></span></button>
+    </div>
+  </div>
+  <div class="cap-progress" aria-hidden="true"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),cap=$('#cap'),inp=$('#in'),host=window.chrome&&window.chrome.webview;
+const send=(type,value)=>host&&host.postMessage({type,value});
+let state='idle',hover=false,timer,lang='ar';
+const PALETTES={dunes:'#3B9EFF',silk:'#FF8A9A',night:'#9B86FF',oasis:'#4CD4B0'};
+const NAMES={
+  ar:{idle:'جاهز',listen:'راني نسمع',work:'راني نخدم',ask:'نستنى موافقتك',done:'خلاص',ph:'اكتب أمراً…',stop:'إيقاف',yes:'موافقة',no:'رفض',mic:'الميكروفون',gear:'الإعدادات'},
+  en:{idle:'Ready',listen:'Listening',work:'Working',ask:'Waiting for approval',done:'Done',ph:'Type a command…',stop:'Stop',yes:'Approve',no:'Reject',mic:'Microphone',gear:'Settings'}
+};
+const names=()=>NAMES[lang]||NAMES.ar;
+$('#wave').innerHTML=Array.from({length:12},(_,i)=>`<i style="animation-delay:-${(i*0.08).toFixed(2)}s"></i>`).join('');
+
+function localize(){
+  const n=names();
+  inp.placeholder=n.ph;
+  $('#stop-lbl').textContent=n.stop;
+  $('#yes-lbl').textContent=n.yes;
+  $('#no-lbl').textContent=n.no;
+  $('#mic').setAttribute('aria-label',n.mic);
+  $('#gear').setAttribute('aria-label',n.gear);
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==='en'?'ltr':'rtl';
+}
+localize();
+
+let sizeTimer=null;
+function syncSize(on){
+  clearTimeout(sizeTimer);
+  if(on){
+    const h=state==='ask'?Math.max(120,Math.ceil(cap.offsetHeight)):54;
+    send('size',{w:414,h});
+  }else{
+    sizeTimer=setTimeout(()=>{if(!cap.classList.contains('open'))send('size',{w:54,h:54})},540);
+  }
+}
+function setOpen(on){
+  if(on)syncSize(true);
+  cap.classList.toggle('open',on);
+  if(!on)syncSize(false);
+}
+function rest(){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{if(state==='idle'&&!hover&&document.activeElement!==inp)setOpen(false)},900);
+}
+
+function apply(m){
+  if(m.lang&&m.lang!==lang){lang=m.lang;localize()}
+  state=m.state||state;
+  cap.dataset.s=state;
+  const arStates=['جاهز','راني نسمع','راني نخدم','نستنى موافقتك','خلاص'];
+  $('#st').textContent=(!m.status||(lang==='en'&&arStates.includes(m.status)))?names()[state]:m.status;
+  inp.style.display=state==='idle'?'':'none';
+  $('#q').textContent=m.ask||'';
+
+  document.documentElement.dataset.mode='dark';
+  const accent=m.accent||(m.theme&&PALETTES[m.theme])||'#3B9EFF';
+  document.documentElement.style.setProperty('--accent',accent);
+
+  const hasBg=!!m.background;
+  document.documentElement.style.setProperty('--capsule-photo',hasBg?`url("${m.background.replaceAll('"','%22')}")`:'none');
+  document.documentElement.style.setProperty('--capsule-brightness',`${m.brightness??88}%`);
+  document.documentElement.style.setProperty('--capsule-blur',`${m.blur??20}px`);
+  const op=Math.max(30,Math.min(96,Number(m.opacity??70)));
+  const bgAlpha=((op-30)/66*0.40+0.46).toFixed(2);
+  $('#cap-bg').style.opacity=hasBg?'0.58':'0';
+  document.documentElement.style.setProperty('--surface',`rgba(9,17,34,${bgAlpha})`);
+
+  if('reduce' in m)document.documentElement.classList.toggle('reduce',!!m.reduce);
+
+  clearTimeout(timer);
+  if(state!=='idle')setOpen(true);else rest();
+  if(state==='done'&&!host)timer=setTimeout(()=>apply({state:'idle'}),4000);
+}
+
+cap.onmouseenter=()=>{hover=true;clearTimeout(timer);setOpen(true)};
+cap.onmouseleave=()=>{hover=false;rest()};
+cap.addEventListener('click',e=>{if(state==='idle'&&!e.target.closest('button'))inp.focus()});
+$('#orb').onclick=()=>{setOpen(true);send('focus');inp.focus()};
+inp.onmousedown=()=>send('focus');
+inp.onblur=rest;
+inp.onkeydown=e=>{
+  if(e.key==='Enter'&&inp.value.trim()){send('command',inp.value.trim());inp.value=''}
+  else if(e.key==='Escape'){inp.blur();rest()}
+};
+for(const [id,type] of [['mic','mic'],['stop','stop'],['gear','settings'],['yes','approve'],['no','reject']]){
+  $('#'+id).onclick=()=>send(type);
+}
+new ResizeObserver(()=>{
+  if(state==='ask')send('size',{w:414,h:Math.max(120,Math.ceil(cap.offsetHeight))});
+}).observe(cap);
+
+if(host)host.addEventListener('message',e=>apply(e.data));
+apply({state:'idle'});
+</script>
+</body>
+</html>

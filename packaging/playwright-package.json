@@ -1,8 +1,0 @@
-{
-  "dependencies": {
-    "@playwright/mcp": "0.0.88"
-  },
-  "version": "1.0.0",
-  "name": "aeropilot-browser-runtime",
-  "private": true
-}

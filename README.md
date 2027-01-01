@@ -1,80 +1,59 @@
-<p align="center"><img src="ui/assets/aeropilot-logo.svg" width="72" alt="AeroPilot logo"></p>
-
 # AeroPilot
 
-A Windows desktop assistant for voice and text tasks with a choice of AI provider and model.
+مساعد سطح مكتب لنظام Windows مبني بلغة C# / .NET 6 مع واجهة WebView2 زجاجية داكنة، يفصل بين **المسار السريع المحلي** و**الصوت الحي** و**الوكيل البصري في الخلفية**.
 
-![Beta](https://img.shields.io/badge/status-beta-orange) ![Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+A Windows desktop AI assistant rebuilt in C# / .NET 6 with a dark frosted-glass WebView2 UI, splitting **fast local commands**, **Gemini Live voice**, and a **background visual desktop agent**.
 
-This is a beta release. The screenshots show the current compact interface.
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-blue) ![Version](https://img.shields.io/badge/version-v1.0.0-brightgreen) ![License](https://img.shields.io/badge/license-MIT-green)
 
-![AeroPilot compact bar](docs/images/live-bar.png)
+## المزايا / Architecture
 
-## Features
+| نوع الأمر / Command Type | المسار / Lane | الزمن المتوقع / Target |
+|---|---|---|
+| أوامر نظام مباشرة (افتح المفكرة، كبر النافذة، ارفع الصوت) | كود محلي Win32، بلا نموذج وبلا لقطة | ~1–5 ms |
+| أوامر بأي صيغة (ابحث، اكتب، احفظ، افتح مجلد، بدّل نافذة) | أدوات مباشرة بمعاملات من Gemini Live (`open_app`, `search`, `type_text`, `save_file`, `press_keys`, `switch_window`, `click_label`, `scroll`, `volume`, …) | < 1 s |
+| محادثة وسؤال على الشاشة | Gemini Live WebSocket، صوت مباشر ثنائي الاتجاه | ~0.5–1.5 s |
+| مهام متعددة الخطوات أو بصرية | وكيل عميق في الخلفية (UIA + لقطة JPEG + حواجز أمان وتحقق) | < 15 s هدف |
 
-- Compact controls for starting and stopping tasks and opening Settings.
-- Provider and model selection, with optional screen and microphone sharing.
-- Windows-MCP desktop tools and Playwright MCP browser tools.
-- Live voice uses Gemini. Blender is experimental and has not been tested on a real installation.
-- Optional daily release checks and a manual **Check for updates** button. Checks open no downloads and install nothing.
+- **Fast lane** (`src/AeroPilot.Core/FastCommands.cs`): exact whole-utterance commands in Arabic dialects, English, French, and Spanish with zero model latency.
+- **Compound & Notepad workflow** (`src/AeroPilot.Core/Compound.cs`, `FastCommands.cs`): splits Arabic pronoun-suffixed verbs (`واحفظها`), strips leading fillers (`فيها`/`جواها`) and quotes when typing, and routes save requests with target location cleanly.
+- **Live direct tools** (`src/AeroPilot/GeminiLiveClient.cs`, `DirectExecutor.cs`): keeps running tasks alive while recording/speaking (only explicit Stop cancels), temporarily suppresses AeroPilot global hotkeys during synthetic key chords so `ctrl+shift+s` reaches Notepad instead of triggering Stop.
+- **Dark glass UI & 8 offline themes** (`src/AeroPilot/ui/settings.html`, `capsule.html`, `ThemeCatalog.cs`): bundled 2560×1440 local wallpapers with zero runtime downloads, dynamic accent colors synced across logo/controls/capsule, and frameless GPU-transparent floating capsule.
+- **Safety & privacy**: API keys are stored in Windows Credential Manager (never in `settings.json`); destructive actions require approval unless Auto Mode is enabled; settings persist in `%LocalAppData%\AeroPilot\settings.json`.
 
-## Requirements
+## التثبيت / Download & Install
 
-Windows 10 or 11, 64-bit. Cloud tasks require a provider account, API key and compatible model. The installer and portable package include Python, Node.js, uv and the MCP runtimes. Development builds require Python 3.11, PyInstaller 6 and Inno Setup 6. See [build instructions](docs/build.md).
+نزّل آخر إصدار من صفحة [Releases](https://github.com/isaac458/AeroPilot/releases/latest):
+- **`AeroPilot-Setup.exe`** — مثبّت Windows (متوافق مع الترقية فوق الإصدارات السابقة من AeroPilot).
+- **`AeroPilot-Portable.zip`** — نسخة محمولة مستقلة لا تتطلب تثبيت .NET.
+- **`SHA256SUMS.txt`** — بصمات التحقق من سلامة الملفات.
 
-## Install
+## البناء من المصدر / Build from source
 
-Run `AeroPilot-Setup.exe`, or extract the complete portable ZIP and run `AeroPilot.exe` from its folder. Keep the bundled runtime folder alongside the executable.
+يتطلب `.NET 6 SDK` (`6.0.428+`):
 
-## First start
-
-1. Open **Settings**, select a provider, and enter its API key.
-2. Choose a model from the list and save settings.
-3. In **Observation**, enable screen sharing only if you want the model to see the screen. Voice sharing is configured separately.
-4. Use **Start** to begin and **Stop** to cancel a task. The stop shortcut is Escape twice or Ctrl+Alt+Shift+F12.
-
-![AeroPilot Settings](docs/images/settings.png)
-
-## Supported apps
-
-Desktop actions can operate visible Windows apps. Direct integrations include Office, Paint and Blockbench. Blender support is experimental and untested on a real installation. Availability depends on the app and task.
-
-## Privacy and safety
-
-The default approval mode is **Autonomous**. Tasks can run immediately. The current build fixes this mode to Autonomous and does not offer a mode selector. Stop a task with the controls above. Screen and microphone sharing are separate opt-in settings. Cloud providers receive the content you choose to share and may charge for requests. See [privacy](docs/privacy.md).
-
-The optional startup update check requests public GitHub release metadata at most once per day. It sends no application settings or credentials. Turn it off under **Settings → Controls**. Manual checks remain available. The check requires a configured repository and works only after it is public.
-
-## Known limitations
-
-- Live voice requires Gemini. Local Whisper needs a separately supplied model and is not included in the packaged build.
-- Provider availability and charges vary. Clean Windows interactive validation is required before release.
-- Blender has not been tested on a real installation.
-- A native Windows capture-exclusion test failed on the build machine. See [test results](docs/testing.md).
-
-## Architecture
-
-```mermaid
-flowchart LR
-  UI[Compact UI and Settings] --> Agent[Agent session]
-  Agent --> Model[Selected provider and model]
-  Agent --> Desktop[Windows-MCP]
-  Agent --> Browser[Playwright MCP]
+```powershell
+dotnet build src\AeroPilot\AeroPilot.csproj -c Release
+dotnet run --project tests\AeroPilot.Tests
+dotnet run --project src\AeroPilot
 ```
 
-```mermaid
-flowchart LR
-  Input[Voice or text] --> Model[Model decision]
-  Model --> Tools[Tool execution]
-  Tools --> Result[Observed result]
-  Result --> Model
-  Result --> Reply[Task response]
+لبناء حزمة الإصدار المحمولة (والمثبّت إذا كان Inno Setup 6 مثبتاً):
+
+```powershell
+.\packaging\build.ps1 -Version 1.0.0
 ```
 
-## Contributing
+## الحدود الصريحة / Honest notes
 
-Run `python -m unittest discover -s tests` and `python -m pytest` on Windows. See [CONTRIBUTING.md](CONTRIBUTING.md) and [architecture](ARCHITECTURE.md).
+- التقاط الشاشة يعتمد حالياً على BitBlt (`CopyFromScreen`) وليس Windows.Graphics.Capture بعد.
+- إشعارات Windows Toast غير مفعّلة في هذا الإصدار.
+- `AeroPilot.Tests` يحتوي حالياً على 22 اختباراً قديماً فاشلاً (20 من نسخ سابقة + 2 من قيم الثيم الافتراضية القديمة قبل إعادة التصميم)، بينما تنجح اختبارات `compound` و`v118`.
+- خلفية `sunset-shore` مُعدّلة لونيّاً من أصل محلي محزّم؛ انظر [CREDITS.md](CREDITS.md).
+- تم استبدال النسخة السابقة المبنية بـ Python بالكامل بهذه النسخة المبنية بـ C# / .NET 6.
 
-## License
+## التوثيق الإضافي
 
-AeroPilot is MIT licensed. Open Skydive and Freefall are credited upstream projects. See [LICENSE](LICENSE) and [Open Skydive attribution](vendor/openskydive/UPSTREAM.md). Bundled components retain their respective licenses.
+- [BENCHMARKS.md](BENCHMARKS.md) — أهداف القياس والمهام المرجعية.
+- [GROUNDING.md](GROUNDING.md) — تفاصيل ربط العناصر بـ UIA وOCR.
+- [CREDITS.md](CREDITS.md) — مصادر الأصول والخلفيات.

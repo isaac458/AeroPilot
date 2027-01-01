@@ -1,36 +1,32 @@
-.venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-.tox/
-.nox/
-config/
-.env
-*.log
-models/
-build/
-dist/
-/release/
-/wheels/
-*.egg-info/
-.coverage
-htmlcov/
-*.spec.bak
-*.zip
+# .NET build artifacts
+bin/
+obj/
+publish/
+release/
+artifacts/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+
+# Packaged binaries & archives
 *.exe
-*.pyd
 *.dll
+*.pdb
+*.zip
+*.nupkg
+
+# Logs, traces & local secrets
+*.log
 *.jsonl
+.env
 .env.*
-
-.playwright-mcp/
 trace.log
-*.bak
+settings.local.json
 
-.venv*/
-external/
-packaging/runtime/
-packaging/runtime-downloads/
-vendor/openskydive/openskydive/update_keys.json
+# OS noise
+Thumbs.db
+Desktop.ini
+.DS_Store

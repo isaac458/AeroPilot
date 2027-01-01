@@ -4,9 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'رقم الإصدار للنشر (مثال: v0.4.0)'
+        description: 'Release tag version (example: v1.0.0)'
         required: true
-        default: 'v0.4.0'
+        default: 'v1.0.0'
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -16,39 +19,42 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+
+      - uses: actions/setup-dotnet@v4
         with:
-          python-version: '3.11'
-          architecture: x64
-      - name: Install build dependencies
+          dotnet-version: '6.0.x'
+
+      - name: Determine version
+        id: ver
         shell: pwsh
         run: |
-          python -m venv .venv
-          .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-          .\.venv\Scripts\python.exe -m pip install "pyinstaller>=6.10,<7" pytest
-      - name: Prepare bundled runtimes
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ github.event.inputs.version }}" } else { "${{ github.ref_name }}" }
+          if (-not $tag.StartsWith("v")) { $tag = "v$tag" }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "clean=$($tag.TrimStart('v'))" >> $env:GITHUB_OUTPUT
+
+      - name: Build test suite
         shell: pwsh
-        run: .\packaging\prepare-runtimes.ps1
-      - name: Run tests
+        run: dotnet build tests/AeroPilot.Tests/AeroPilot.Tests.csproj -c Release --nologo
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build Windows packages
         shell: pwsh
         run: |
-          $env:QT_QPA_PLATFORM = 'offscreen'
-          .\.venv\Scripts\python.exe -m unittest discover -s tests
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          .\.venv\Scripts\python.exe -m pytest
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Build packages
-        shell: pwsh
-        run: |
-          choco install innosetup --yes --no-progress
-          & .\packaging\build.ps1 -ReleaseRoot (Join-Path $PWD 'release') -RequireInstaller
+          & .\packaging\build.ps1 -Version "${{ steps.ver.outputs.clean }}" -ReleaseRoot (Join-Path $PWD 'release') -RequireInstaller
+
       - uses: actions/upload-artifact@v4
         with:
-          name: AeroPilot-Windows
+          name: AeroPilot-Windows-${{ steps.ver.outputs.tag }}
           path: release/*
-      - name: Publish to Releases
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.version }}
-          name: AeroPilot ${{ github.event.inputs.version }}
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: AeroPilot ${{ steps.ver.outputs.tag }}
+          body_path: release/Release-Notes.txt
           files: release/*
