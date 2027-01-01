@@ -401,9 +401,19 @@ const NAMES={
 const names=()=>NAMES[lang]||NAMES.ar;
 $('#wave').innerHTML=Array.from({length:12},(_,i)=>`<i style="animation-delay:-${(i*0.08).toFixed(2)}s"></i>`).join('');
 
+const TIPS={
+  ar:['اكتب أمراً… مثال: افتح المفكرة واكتب مرحباً','جرّب: Ctrl+Space للتحدث بصوتك','مثال: ابحث في يوتيوب عن آخر الأخبار','مثال: افتح مجلد التنزيلات'],
+  en:['Type a command… e.g. Open Notepad and type hello','Tip: Press Ctrl+Space to talk by voice','Try: Search YouTube for latest news','Try: Open Downloads folder']
+};
+let tipIdx=0;
+function nextTip(){
+  const list=TIPS[lang]||TIPS.ar;
+  inp.placeholder=list[tipIdx%list.length];
+  tipIdx++;
+}
 function localize(){
   const n=names();
-  inp.placeholder=n.ph;
+  nextTip();
   $('#stop-lbl').textContent=n.stop;
   $('#yes-lbl').textContent=n.yes;
   $('#no-lbl').textContent=n.no;
@@ -463,7 +473,7 @@ function apply(m){
   if(state==='done'&&!host)timer=setTimeout(()=>apply({state:'idle'}),4000);
 }
 
-cap.onmouseenter=()=>{hover=true;clearTimeout(timer);setOpen(true)};
+cap.onmouseenter=()=>{hover=true;clearTimeout(timer);if(state==='idle')nextTip();setOpen(true)};
 cap.onmouseleave=()=>{hover=false;rest()};
 cap.addEventListener('click',e=>{if(state==='idle'&&!e.target.closest('button'))inp.focus()});
 $('#orb').onclick=()=>{setOpen(true);send('focus');inp.focus()};

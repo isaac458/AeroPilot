@@ -5696,5 +5696,29 @@ Check(!HeadlessUi.CreateWebView(headless: true),
         "v118 notepad alias النوت");
 }
 
+// v119: In-app updater version/checksum helpers and clean defaults.
+{
+    Check(VersionCheck.Parse("v1.2.3") > VersionCheck.Parse("1.1.9"),
+        "v119 semver parses v-prefix and compares newer");
+    Check(VersionCheck.IsNewer("1.0.0", "v1.1.0") &&
+          !VersionCheck.IsNewer("1.1.0", "v1.1.0") &&
+          !VersionCheck.IsNewer("1.2.0", "v1.1.0"),
+        "v119 IsNewer strictly checks newer versions");
+    var sampleSums =
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  AeroPilot-Setup.exe\n" +
+        "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210 *AeroPilot-Portable.zip\n";
+    Check(VersionCheck.ExtractSha256(sampleSums, "AeroPilot-Setup.exe") ==
+          "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" &&
+          VersionCheck.ExtractSha256(sampleSums, "AeroPilot-Portable.zip") ==
+          "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210" &&
+          VersionCheck.ExtractSha256(sampleSums, "missing.zip") is null,
+        "v119 SHA256 manifest lookup parses both plain and binary lines");
+    var fresh = new AppSettings();
+    Check(!fresh.DetailedLog && !fresh.OnboardingCompleted && fresh.KeepInTray &&
+          fresh.RequireApprovalForDestructive && fresh.RequireApprovalTerminalPayment &&
+          !fresh.AutoMode && !fresh.StartWithWindows,
+        "v119 clean install defaults keep logging off, guide ready, and approvals on");
+}
+
 Console.WriteLine(failures == 0 ? "ALL TESTS PASSED" : $"{failures} FAILURES");
 return failures == 0 ? 0 : 1;

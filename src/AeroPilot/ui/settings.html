@@ -531,6 +531,36 @@ body.reduce *,body.reduce *::before,body.reduce *::after{animation:none!importan
 .seg svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9}
 
 .btn.primary,.btn.primary:hover{background:color-mix(in srgb,var(--accent) 72%,var(--accent-deep))}
+
+/* In-app updater card */
+.upd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.upd-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--accent) 18%,transparent);border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);color:var(--accent-2)}
+.upd-badge.ok{background:rgba(59,227,165,.14);border-color:rgba(59,227,165,.38);color:#8af5ce}
+.upd-badge.err{background:rgba(255,107,129,.16);border-color:rgba(255,107,129,.4);color:#ffb9c5}
+.upd-bar-wrap{height:8px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+.upd-bar{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .2s ease}
+.upd-meta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:11px;color:var(--muted)}
+.upd-notes{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ctrl-bg);border:1px solid var(--line);font-size:11.5px;line-height:1.55;color:var(--muted);white-space:pre-line;max-height:120px;overflow-y:auto}
+
+/* Interactive Onboarding Guide modal */
+.guide-backdrop{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(4,9,20,.64);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:fadeSlide .2s ease both}
+.guide-backdrop.open{display:flex}
+.guide-modal{width:min(560px,100%);border-radius:22px;padding:22px 24px 20px;background:rgba(12,21,39,.92);border:1px solid var(--line-strong);box-shadow:0 28px 68px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.18);display:grid;gap:14px}
+.guide-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.guide-badge{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:var(--accent-2);padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,transparent);border:1px solid color-mix(in srgb,var(--accent) 36%,transparent)}
+.guide-icon{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent-2) 0%,var(--accent) 56%,var(--accent-deep) 100%);color:#fff;box-shadow:0 10px 26px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.45)}
+.guide-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.guide-title{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
+.guide-body{font-size:12.5px;line-height:1.65;color:var(--muted);margin:0}
+.guide-tips{display:grid;gap:7px}
+.guide-tip{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--ctrl-bg);border:1px solid var(--line);font-size:11.5px;color:var(--paper)}
+.guide-tip code{font-family:Consolas,monospace;font-size:11px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);direction:ltr;display:inline-block}
+.guide-tip-dot{width:7px;height:7px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 8px var(--accent-glow);flex:none}
+.guide-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--line)}
+.guide-dots{display:flex;align-items:center;gap:6px}
+.guide-dot{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.22);transition:all .2s ease}
+.guide-dot.active{width:22px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.guide-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -583,6 +613,10 @@ body.reduce *,body.reduce *::before,body.reduce *::after{animation:none!importan
     </header>
     <div class="scroll" id="content" role="tabpanel" tabindex="0"></div>
   </main>
+</div>
+
+<div class="guide-backdrop" id="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+  <div class="guide-modal" id="guide-modal"></div>
 </div>
 
 <script>
@@ -651,6 +685,12 @@ const COPY={
     recordShortcut:'اختصار بدء التسجيل',stopShortcut:'اختصار إيقاف المهمة',
     shortcutNote:'لا تتضمن هذه الصفحة مسجّل ضغطات مفاتيح آلي؛ اكتب الاختصار مباشرةً وسيُحفظ تلقائياً.',
     aboutTag:'مساعد سطح مكتب سينمائي لويندوز بواجهات زجاجية محلية',
+    updCard:'التحديثات داخل التطبيق',updCheck:'البحث عن تحديثات',updChecking:'جاري التحقق من GitHub...',
+    updAvailable:'يتوفر تحديث جديد',updCurrent:'أنت على أحدث إصدار',updInstall:'تحديث وإعادة التشغيل',
+    updCancel:'إلغاء',updIdle:'تحقق من وجود إصدار أحدث وثبّته مباشرة داخل التطبيق دون فتح المتصفح.',
+    updErr:'تعذر التحقق أو التثبيت',updSize:'الحجم',updPkgSetup:'تثبيت صامت وإعادة تشغيل',updPkgPort:'تحديث محمول وإعادة تشغيل',
+    guideCard:'دليل البدء السريع والإرشادات',guideCardSub:'شاهد جولة قصيرة تشرح المفتاح والكبسولة والاختصارات والأمان.',
+    guideOpen:'ابدأ جولة الإرشادات',guideStep:'خطوة',guideSkip:'تخطي',guidePrev:'السابق',guideNext:'التالي',guideFinish:'إنهاء وبدء الاستخدام',guideJump:'فتح الصفحة',
     statThemes:'خلفيات محلية',statMode:'دقة الأصول',statNet:'بدون تحميل خارجي',
     offline:'تعمل جميع الخلفيات والثيمات محلياً بالكامل دون اتصال إنترنت.',
     sun:'شمس',pink:'وردي',green:'أخضر',auto:'تلقائي',arabic:'العربية',english:'الإنجليزية',french:'الفرنسية',gemini:'Gemini',openai:'OpenAI',
@@ -704,6 +744,12 @@ const COPY={
     recordShortcut:'Record shortcut',stopShortcut:'Stop shortcut',
     shortcutNote:'This page does not include a key-capture listener; enter shortcut combinations directly.',
     aboutTag:'Cinematic Windows desktop assistant with local glass UI',
+    updCard:'In-App Updates',updCheck:'Check for Updates',updChecking:'Checking GitHub Releases...',
+    updAvailable:'Update available',updCurrent:'You are up to date',updInstall:'Update & Restart',
+    updCancel:'Cancel',updIdle:'Check for a newer release and install it right inside AeroPilot without opening a browser.',
+    updErr:'Update check or install failed',updSize:'Size',updPkgSetup:'Silent installer upgrade & restart',updPkgPort:'Portable in-place upgrade & restart',
+    guideCard:'Quick Guide & Walkthrough',guideCardSub:'Take a short interactive tour covering API setup, capsule controls, shortcuts, and safety.',
+    guideOpen:'Start Guide',guideStep:'Step',guideSkip:'Skip',guidePrev:'Back',guideNext:'Next',guideFinish:'Finish & Get Started',guideJump:'Open tab',
     statThemes:'Local Wallpapers',statMode:'Asset Quality',statNet:'Offline Ready',
     offline:'All bundled wallpapers and themes run 100% locally with zero external downloads.',
     sun:'Sun',pink:'Pink',green:'Green',auto:'Automatic',arabic:'Arabic',english:'English',french:'French',gemini:'Gemini',openai:'OpenAI',
@@ -741,7 +787,7 @@ const ICONS={
 const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||ICONS.general}</svg>`;
 
 let V={UiLanguage:'ar',Theme:'dunes',ThemeMode:'dark',ThemeBackground:'anime-cinematic',ThemeOpacity:70,ThemeBlur:20,ThemeBrightness:88,Tasks:[],_themes:DEFAULT_THEMES};
-let section='appearance',previewId='anime-cinematic',editingTaskId='',activeBgSlot='a',lastBgUrl='',toastTimer=null;
+let section='appearance',previewId='anime-cinematic',editingTaskId='',activeBgSlot='a',lastBgUrl='',toastTimer=null,guideStep=0,guideOpen=false;
 
 const isEn=()=>V.UiLanguage==='en';
 const T=k=>(COPY[isEn()?'en':'ar']||{})[k]||k;
@@ -986,11 +1032,149 @@ function renderShortcuts(){
   </div>`);
 }
 
+const GUIDE_STEPS=[
+  {
+    icon:'spark',tab:'appearance',
+    arTitle:'أهلاً بك في AeroPilot',
+    enTitle:'Welcome to AeroPilot',
+    arBody:'مساعد سطح مكتب سريع يجمع بين الأوامر الفورية المحلية والصوت المباشر والوكيل البصري في الخلفية.',
+    enBody:'A fast Windows desktop assistant combining instant local commands, live voice, and background visual automation.',
+    arTips:['أوامر فورية مثل: <code>افتح المفكرة</code> أو <code>كبر النافذة</code>','مهام مركّبة: <code>افتح النوت واكتب Hello World واحفظها على سطح المكتب</code>','يعمل بأيقونة في شريط المهام وبجانب الساعة لسهولة الوصول دائماً'],
+    enTips:['Instant commands: <code>Open Notepad</code> or <code>Maximize window</code>','Compound tasks: <code>Open Notepad, write Hello World, and save to Desktop</code>','Always accessible from the taskbar and system tray icon']
+  },
+  {
+    icon:'ai',tab:'ai',
+    arTitle:'إعداد مفتاح API والنماذج',
+    enTitle:'API Key & Models',
+    arBody:'التطبيق يبدأ نظيفاً بدون أي مفتاح محفوظ. أضف مفتاح Gemini (أو خادم مخصص متوافق) وسيُحفظ بأمان داخل Windows Credential Manager.',
+    enBody:'AeroPilot starts completely clean with no saved keys. Add your Gemini API key (or custom compatible server) — it is stored safely in Windows Credential Manager.',
+    arTips:['لا يُكتب المفتاح أبداً داخل ملف <code>settings.json</code>','يمكنك اختيار نموذج الصوت الحي ونموذج الرؤية بحرية من القائمة'],
+    enTips:['Keys are never written into <code>settings.json</code>','Select your preferred Live voice and Vision models directly from the list']
+  },
+  {
+    icon:'voice',tab:'shortcuts',
+    arTitle:'الكبسولة العائمة والاختصارات',
+    enTitle:'Floating Capsule & Shortcuts',
+    arBody:'مرّر الماوس على الكبسولة العائمة لفتح مربع الأوامر، أو استخدم الاختصارات العالمية من أي برنامج.',
+    enBody:'Hover the floating capsule to expand the command bar, or use global shortcuts from anywhere on Windows.',
+    arTips:['<code>Ctrl+Space</code> بدء أو إيقاف التسجيل فقط (المهمة الجارية تستمر)','<code>Ctrl+Shift+S</code> إيقاف الصوت والمهمة فوراً','<code>Enter</code> إرسال الأمر المكتوب داخل الكبسولة'],
+    enTips:['<code>Ctrl+Space</code> toggles recording only (running tasks keep going)','<code>Ctrl+Shift+S</code> stops both voice and active task immediately','<code>Enter</code> runs a typed command from the capsule']
+  },
+  {
+    icon:'appearance',tab:'appearance',
+    arTitle:'المظهر الزجاجي والثيمات المحلية',
+    enTitle:'Glass UI & Offline Themes',
+    arBody:'اختر من بين 8 خلفيات محلية عالية الدقة أو أضف صورتك الخاصة، وغيّر اللون المميز لينسجم مع الشعار والكبسولة تلقائياً.',
+    enBody:'Pick from 8 high-resolution bundled wallpapers or import your own image, and switch accent palettes to tint the logo, controls, and capsule live.',
+    arTips:['تحكم فوري في الشفافية والضبابية وسطوع الخلفية','جميع الخلفيات مخزنة محلياً بدون إنترنت'],
+    enTips:['Adjust glass opacity, blur depth, and wallpaper brightness live','All bundled wallpapers work 100% offline']
+  },
+  {
+    icon:'privacy',tab:'about',
+    arTitle:'الأمان والتحديثات داخل التطبيق',
+    enTitle:'Safety & In-App Updates',
+    arBody:'أنت تتحكم بكل الصلاحيات والسجلات من تبويب الخصوصية، ويمكنك التحديث مباشرةً من صفحة حول التطبيق دون فتح المتصفح.',
+    enBody:'Control all permissions and logging under Privacy & Security, and update AeroPilot directly from the About page without opening a browser.',
+    arTips:['السجل المفصل معطّل افتراضياً لحماية خصوصيتك','التحديثات تتحقق من <code>SHA-256</code> وتعيد تشغيل التطبيق تلقائياً'],
+    enTips:['Detailed logging is OFF by default for privacy','Updates verify <code>SHA-256</code> checksums and restart automatically']
+  }
+];
+
+function fmtBytes(n){
+  if(!n||n<=0)return '';
+  const mb=n/1048576;
+  return mb>=1?mb.toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+}
+
 function renderAbout(){
-  return card('AeroPilot',T('aboutTag'),'about',`<div class="about-hero">
+  const u=V._update||{state:'idle',current:V._appVersion||'1.1.0',latest:V._appVersion||'1.1.0',percent:0,message:'',notes:'',assetSize:0,isInstaller:!!V._isInstalled};
+  const st=u.state||'idle';
+  const busy=st==='checking'||st==='downloading'||st==='verifying'||st==='installing';
+  let badge='';
+  if(st==='available')badge=`<span class="upd-badge">${esc(T('updAvailable'))}: v${esc(u.latest)}</span>`;
+  else if(st==='current')badge=`<span class="upd-badge ok">✓ ${esc(T('updCurrent'))}</span>`;
+  else if(st==='error')badge=`<span class="upd-badge err">${esc(T('updErr'))}</span>`;
+  else if(st==='checking')badge=`<span class="upd-badge">${esc(T('updChecking'))}</span>`;
+  else if(st==='downloading'||st==='verifying'||st==='installing')badge=`<span class="upd-badge">${esc(u.message||T('updChecking'))}</span>`;
+
+  const sz=fmtBytes(u.assetSize);
+  const progress=(st==='downloading'||st==='verifying'||st==='installing')?`
+    <div class="upd-bar-wrap"><div class="upd-bar" style="width:${Math.max(0,Math.min(100,Number(u.percent||0)))}%"></div></div>
+    <div class="upd-meta">
+      <span>${esc(u.message||'')}</span>
+      <span>${st==='downloading'?`${Number(u.percent||0)}%${u.totalBytes?` · ${fmtBytes(u.bytesRead)} / ${fmtBytes(u.totalBytes)}`:''}`:(u.isInstaller?T('updPkgSetup'):T('updPkgPort'))}</span>
+    </div>`:'';
+
+  const notes=(st==='available'&&u.notes)?`<div class="upd-notes">${esc(u.notes)}</div>`:'';
+  const errLine=(st==='error'&&u.message)?`<div class="row-help" style="color:#ffb9c5;margin-top:8px">${esc(u.message)}</div>`:'';
+
+  const actions=st==='available'
+    ? `<button class="btn primary" type="button" id="upd-install">${esc(T('updInstall'))}</button><button class="btn" type="button" id="upd-check">${esc(T('updCheck'))}</button>`
+    : st==='downloading'
+      ? `<button class="btn danger" type="button" id="upd-cancel">${esc(T('updCancel'))}</button>`
+      : `<button class="btn primary" type="button" id="upd-check" ${busy?'disabled':''}>${esc(busy?T('updChecking'):T('updCheck'))}</button>`;
+
+  const hero=card('AeroPilot',T('aboutTag'),'about',`<div class="about-hero">
     <div class="about-logo"><svg viewBox="0 0 34 34" fill="none"><path d="M5 6 28 13 17.5 17.5 13 28Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="22.5" cy="22.5" r="2.6" fill="currentColor"/><circle cx="27.5" cy="27.5" r="1.8" fill="currentColor" opacity=".82"/></svg></div>
-    <div><div class="about-title">AeroPilot</div><div class="card-sub">${T('version')} ${esc(V._appVersion||'1.0.0')}</div></div>
+    <div><div class="about-title">AeroPilot</div><div class="card-sub">${T('version')} v${esc(u.current||V._appVersion||'1.1.0')}</div></div>
   </div>`);
+
+  const upd=card(T('updCard'),T('updIdle'),'about',`
+    <div class="upd-head">
+      <div style="display:grid;gap:4px">
+        <div class="row-name" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badge||`<span class="upd-badge ok">v${esc(u.current||V._appVersion||'1.1.0')}</span>`}</div>
+        <div class="row-help">${st==='available'?`${esc(T('updAvailable'))}: v${esc(u.latest)}${sz?` · ${esc(T('updSize'))}: ${sz}`:''}`:esc(T('updIdle'))}</div>
+      </div>
+      <div class="inline-group">${actions}</div>
+    </div>
+    ${progress}${notes}${errLine}`);
+
+  const guide=card(T('guideCard'),T('guideCardSub'),'about',`
+    <div class="row" style="border-top:0;padding:2px 0">
+      <div class="row-copy">
+        <div class="row-help" style="margin-top:0">${T('guideCardSub')}</div>
+      </div>
+      <button class="btn" type="button" id="open-guide">${T('guideOpen')}</button>
+    </div>`);
+
+  return hero+upd+guide;
+}
+
+function renderGuide(){
+  const overlay=$('#guide-overlay');
+  if(!overlay)return;
+  if(!guideOpen){overlay.classList.remove('open');return}
+  overlay.classList.add('open');
+  const s=GUIDE_STEPS[Math.max(0,Math.min(GUIDE_STEPS.length-1,guideStep))];
+  const en=isEn();
+  const tips=en?s.enTips:s.arTips;
+  const isLast=guideStep===GUIDE_STEPS.length-1;
+  $('#guide-modal').innerHTML=`
+    <div class="guide-top">
+      <span class="guide-badge">${esc(T('guideStep'))} ${guideStep+1} / ${GUIDE_STEPS.length}</span>
+      <button class="btn sm" type="button" id="guide-skip">${esc(T('guideSkip'))}</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="guide-icon">${svg(s.icon)}</div>
+      <div style="min-width:0">
+        <h2 class="guide-title" id="guide-title">${esc(en?s.enTitle:s.arTitle)}</h2>
+      </div>
+    </div>
+    <p class="guide-body">${esc(en?s.enBody:s.arBody)}</p>
+    <div class="guide-tips">${tips.map(t=>`<div class="guide-tip"><span class="guide-tip-dot" aria-hidden="true"></span><span>${t}</span></div>`).join('')}</div>
+    <div class="guide-foot">
+      <div class="guide-dots">${GUIDE_STEPS.map((_,i)=>`<span class="guide-dot ${i===guideStep?'active':''}"></span>`).join('')}</div>
+      <div class="guide-actions">
+        ${s.tab&&s.tab!==section?`<button class="btn sm" type="button" id="guide-jump">${esc(T('guideJump'))}</button>`:''}
+        ${guideStep>0?`<button class="btn sm" type="button" id="guide-prev">${esc(T('guidePrev'))}</button>`:''}
+        <button class="btn primary sm" type="button" id="guide-next">${esc(isLast?T('guideFinish'):T('guideNext'))}</button>
+      </div>
+    </div>`;
+  const closeGuide=()=>{guideOpen=false;overlay.classList.remove('open');if(!V.OnboardingCompleted)save('OnboardingCompleted',true)};
+  $('#guide-skip').onclick=closeGuide;
+  $('#guide-jump')?.addEventListener('click',()=>{section=s.tab;render()});
+  $('#guide-prev')?.addEventListener('click',()=>{guideStep=Math.max(0,guideStep-1);renderGuide()});
+  $('#guide-next').onclick=()=>{if(isLast)closeGuide();else{guideStep++;renderGuide()}};
 }
 
 function renderTasks(){
@@ -1147,6 +1331,10 @@ function wireControls(){
   });
   $('#proxy-delete')?.addEventListener('click',()=>send('proxy_delete'));
   $('#models-refresh')?.addEventListener('click',()=>send('models_refresh'));
+  $('#upd-check')?.addEventListener('click',()=>send('update_check'));
+  $('#upd-install')?.addEventListener('click',()=>send('update_install'));
+  $('#upd-cancel')?.addEventListener('click',()=>send('update_cancel'));
+  $('#open-guide')?.addEventListener('click',()=>{guideStep=0;guideOpen=true;renderGuide()});
 }
 
 function render(){
@@ -1168,6 +1356,7 @@ function render(){
   $('#content').innerHTML=`<div class="section-view">${body}</div>`;
   wireControls();
   if(section==='general')renderTasks();
+  if(guideOpen)renderGuide();
 }
 
 // Native window controls & frameless dragging
@@ -1195,7 +1384,10 @@ for(const el of [$('#drag-top'),$('#drag-brand')]){
 if(host){
   host.addEventListener('message',e=>{
     const prevBg=V.ThemeBackground;
-    V={...V,...e.data};
+    const data=e.data||{};
+    V={...V,...data};
+    if(data._openSection){section=data._openSection;delete V._openSection}
+    if(data._openGuide){guideStep=0;guideOpen=true;delete V._openGuide}
     if(!previewId||prevBg!==V.ThemeBackground){
       previewId=V.ThemeBackground||'anime-cinematic';
     }

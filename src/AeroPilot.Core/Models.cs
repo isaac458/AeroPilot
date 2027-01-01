@@ -129,8 +129,9 @@ public sealed class AppSettings
     public bool UiaFirst { get; set; } = true;
     // Numbered boxes on the model's screenshot (ids match the UIA list).
     public bool MarkElements { get; set; } = true;
-    // Records speech text, typed text, model traffic and screenshots.
-    public bool DetailedLog { get; set; } = true;
+    // Records speech text, typed text, model traffic and screenshots (off by default).
+    public bool DetailedLog { get; set; } = false;
+    public bool OnboardingCompleted { get; set; } = false;
     public string CaptureMethod { get; set; } = "fullscreen"; // fullscreen | foreground
     public bool FastLaneEnabled { get; set; } = true;
     public bool FuzzyMatching { get; set; } = true;

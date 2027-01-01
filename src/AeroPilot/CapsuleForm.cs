@@ -42,10 +42,12 @@ public sealed class CapsuleForm : Form
         _log = log;
         settings = _settings;
         Theme.Apply(settings);
+        Text = "AeroPilot";
+        Icon = AppIcon.Load();
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         TopMost = settings.CapsuleAlwaysOnTop;
-        ShowInTaskbar = false;
+        ShowInTaskbar = !_headless;
         BackColor = Color.Black;
         if (!_headless)
         {
@@ -89,10 +91,10 @@ public sealed class CapsuleForm : Form
         get
         {
             var cp = base.CreateParams;
-            // WS_EX_TOPMOST (when enabled) | WS_EX_NOACTIVATE |
-            // WS_EX_TOOLWINDOW: floats above other windows, never takes
-            // focus on show/click, no taskbar/Alt-Tab entry.
-            cp.ExStyle |= WsExNoActivate | WsExToolWindow;
+            // WS_EX_TOPMOST (when enabled) | WS_EX_NOACTIVATE: floats
+            // above other windows without stealing focus, while staying
+            // visible in the Windows taskbar with the AeroPilot icon.
+            cp.ExStyle |= WsExNoActivate;
             if (!_headless) cp.ExStyle |= WsExNoRedirectionBitmap;
             if (_settings?.CapsuleAlwaysOnTop ?? true) cp.ExStyle |= WsExTopmost;
             return cp;
@@ -115,7 +117,8 @@ public sealed class CapsuleForm : Form
             ? GetWindowLongPtr(Handle, GwlExStyle)
             : GetWindowLong(Handle, GwlExStyle)).ToInt64();
         var want = (on ? ex | WsExTopmost : ex & ~WsExTopmost)
-            | WsExNoActivate | WsExToolWindow;
+            | WsExNoActivate;
+        want &= ~WsExToolWindow;
         if (want != ex)
         {
             if (IntPtr.Size == 8)

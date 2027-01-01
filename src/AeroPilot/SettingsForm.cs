@@ -19,6 +19,8 @@ public sealed class SettingsForm : Form
     {
         _s = settings; _save = save; _logPath = logPath;
         Text = "AeroPilot";
+        Icon = AppIcon.Load();
+        ShowInTaskbar = true;
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
         TopMost = true;
@@ -92,7 +94,17 @@ public sealed class SettingsForm : Form
         var root = doc.RootElement;
         switch (root.GetProperty("type").GetString())
         {
-            case "ready": Push(); Refresh(false); break;
+            case "ready":
+                Push();
+                Refresh(false);
+                if (_pendingOpenGuide)
+                    _pendingOpenGuide = false;
+                if (_pendingCheckUpdate)
+                {
+                    _pendingCheckUpdate = false;
+                    _ = CheckUpdatesAsync();
+                }
+                break;
             case "models_refresh": Refresh(false); break;
             case "proxy_save":
             {
@@ -186,6 +198,15 @@ public sealed class SettingsForm : Form
                 Rim();
                 Push();
                 break;
+            case "update_check":
+                _ = CheckUpdatesAsync();
+                break;
+            case "update_install":
+                _ = InstallUpdateAsync();
+                break;
+            case "update_cancel":
+                _updateCts?.Cancel();
+                break;
             case "set":
                 var name = root.GetProperty("key").GetString()!;
                 var prop = typeof(AppSettings).GetProperty(name);
@@ -227,6 +248,108 @@ public sealed class SettingsForm : Form
 
     private List<string> _vision = new(), _live = new();
     private string _modelError = "";
+    private UpdateInfo? _updateInfo;
+    private string _updateState = "idle"; // idle | checking | available | current | downloading | verifying | installing | error
+    private string _updateMsg = "";
+    private int _updatePct;
+    private long _updateRead, _updateTotal;
+    private CancellationTokenSource? _updateCts;
+    private string? _pendingSection;
+    private bool _pendingCheckUpdate;
+    private bool _pendingOpenGuide;
+
+    public void OpenGuide()
+    {
+        _pendingSection = "about";
+        _pendingOpenGuide = true;
+        Show();
+        BringToFront();
+        Activate();
+        if (_web.CoreWebView2 is not null)
+        {
+            Push();
+            _pendingSection = null;
+            _pendingOpenGuide = false;
+        }
+    }
+
+    public void OpenAboutAndCheckUpdates()
+    {
+        _pendingSection = "about";
+        _pendingCheckUpdate = true;
+        Show();
+        BringToFront();
+        Activate();
+        if (_web.CoreWebView2 is not null)
+        {
+            Push();
+            _pendingSection = null;
+            _pendingCheckUpdate = false;
+            _ = CheckUpdatesAsync();
+        }
+    }
+
+    private async Task CheckUpdatesAsync()
+    {
+        if (_updateState is "checking" or "downloading" or "verifying" or "installing") return;
+        _updateState = "checking";
+        _updateMsg = "";
+        _updatePct = 0;
+        Push();
+        var info = await AppUpdater.CheckAsync();
+        _updateInfo = info;
+        if (!string.IsNullOrEmpty(info.Error))
+        {
+            _updateState = "error";
+            _updateMsg = info.Error;
+        }
+        else if (info.Available)
+        {
+            _updateState = "available";
+            _updateMsg = "";
+        }
+        else
+        {
+            _updateState = "current";
+            _updateMsg = "";
+        }
+        Push();
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        if (_updateInfo is not { Available: true } info) return;
+        if (_updateState is "downloading" or "verifying" or "installing") return;
+        _updateCts?.Dispose();
+        _updateCts = new CancellationTokenSource();
+        var arabic = _s.UiLanguage != "en";
+        var progress = new Progress<UpdateProgress>(p =>
+        {
+            if (IsDisposed) return;
+            _updateState = p.Stage;
+            _updatePct = p.Percent;
+            _updateRead = p.BytesRead;
+            _updateTotal = p.TotalBytes;
+            _updateMsg = p.Message;
+            Push();
+        });
+        var (ok, err) = await AppUpdater.DownloadAndLaunchInstallAsync(info, progress, arabic, _updateCts.Token);
+        if (!ok)
+        {
+            _updateState = "error";
+            _updateMsg = err;
+            Push();
+            return;
+        }
+        _updateState = "installing";
+        _updatePct = 100;
+        _updateMsg = arabic
+            ? "جاري تثبيت التحديث وإعادة تشغيل AeroPilot..."
+            : "Installing update and restarting AeroPilot...";
+        Push();
+        await Task.Delay(500);
+        Application.Exit();
+    }
 
     private async void Refresh(bool pick)
     {
@@ -268,7 +391,30 @@ public sealed class SettingsForm : Form
         node["_liveModels"] = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(_live));
         node["_modelError"] = _modelError;
         node["_proxyKeySet"] = ModelClient.Custom(_s) is not null && ModelClient.VisionKey(_s) is not null;
-        node["_appVersion"] = typeof(SettingsForm).Assembly.GetName().Version?.ToString() ?? "1.0.0";
+        node["_appVersion"] = AppUpdater.CurrentVersion;
+        node["_isInstalled"] = AppUpdater.IsInstalledBuild;
+        node["_update"] = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(new
+        {
+            state = _updateState,
+            current = AppUpdater.CurrentVersion,
+            latest = _updateInfo?.LatestVersion ?? AppUpdater.CurrentVersion,
+            tag = _updateInfo?.TagName ?? "",
+            notes = _updateInfo?.ReleaseNotes ?? "",
+            assetName = _updateInfo?.AssetName ?? "",
+            assetSize = _updateInfo?.AssetSize ?? 0,
+            isInstaller = _updateInfo?.IsInstaller ?? AppUpdater.IsInstalledBuild,
+            percent = _updatePct,
+            bytesRead = _updateRead,
+            totalBytes = _updateTotal,
+            message = _updateMsg,
+        }));
+        if (_pendingSection is not null)
+        {
+            node["_openSection"] = _pendingSection;
+            _pendingSection = null;
+        }
+        if (_pendingOpenGuide)
+            node["_openGuide"] = true;
         node["_themeBackgroundUrl"] = ThemeCatalog.ResolveBackgroundUri(_s);
         node["_themes"] = System.Text.Json.Nodes.JsonNode.Parse(
             JsonSerializer.Serialize(ThemeCatalog.ToClientList()));

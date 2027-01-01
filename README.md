@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/isaac458/AeroPilot/releases/latest"><img src="https://img.shields.io/badge/release-v1.0.0-3B9EFF?style=flat-square" alt="Release v1.0.0"></a>
+  <a href="https://github.com/isaac458/AeroPilot/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.0-3B9EFF?style=flat-square" alt="Release v1.1.0"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-1f6feb?style=flat-square" alt="Windows 10/11 x64">
   <img src="https://img.shields.io/badge/.NET-6.0-512BD4?style=flat-square" alt=".NET 6.0">
   <img src="https://img.shields.io/badge/UI-WebView2%20Glass-0EA5E9?style=flat-square" alt="WebView2">
@@ -34,13 +34,9 @@ AeroPilot ships with a frameless, GPU-transparent floating capsule, a customizab
 
 ---
 
-## Demo Video
+## Demo Preview
 
-> A full YouTube walkthrough demonstrating voice commands, compound task execution, visual automation, and live theme customization will be linked here soon.
-
-<!-- YouTube Embed Ready:
-[![AeroPilot Demo Video](https://img.youtube.com/vi/VIDEO_ID/maxresdefault.jpg)](https://www.youtube.com/watch?v=VIDEO_ID)
--->
+> An animated demo poster showcasing AeroPilot's floating capsule, voice commands, compound workflows, and live themes will be added here shortly.
 
 ---
 
@@ -112,6 +108,10 @@ sequenceDiagram
 - **Multi-Provider API Support:** Automatic provider detection with secure storage in **Windows Credential Manager** (API keys are never written to `settings.json`), plus optional custom Gemini- or OpenAI-compatible server endpoints.
 - **Desktop App Workflows & Plugin Support:** Built-in helpers for Office (Word/Excel), paint/canvas workflows, Adobe app discovery, file operations via visible GUI menus, and a companion **Blockbench** bridge plugin.
 - **Multilingual Support:** Full **English** and **Arabic** UI with RTL/LTR layout adaptation, plus command parsing across Arabic dialects, English, French, and Spanish.
+- **In-App Updates:** Check GitHub Releases directly from **Settings → About**, download updates with a live progress bar, verify `SHA-256` checksums, install silently, and restart automatically — without opening a browser.
+- **Interactive Onboarding Guide:** Built-in step-by-step walkthrough launched automatically on first run (and replayable anytime from **About** or the system tray), paired with rotating command tips in the floating capsule.
+- **Taskbar & System Tray Integration:** Always visible with the AeroPilot icon in the Windows taskbar and system tray menu (Show Capsule, Settings, Quick Guide, Check for Updates, Exit).
+- **Clean Installer Permissions Wizard:** Choose startup, logging, screenshot exclusion, mouse borrowing, and approval permissions during installation, with an option to launch AeroPilot immediately upon clicking Finish. All installs start clean with no API keys and diagnostics logging off by default.
 
 ---
 
@@ -132,6 +132,10 @@ sequenceDiagram
 | General, Pointer & Scheduled Tasks | Appearance & Themes |
 | :---: | :---: |
 | ![General Settings](docs/images/settings-general.png) | ![Appearance and Themes](docs/images/settings-appearance.png) |
+
+| In-App Updates & About | Interactive Quick Guide |
+| :---: | :---: |
+| ![In-App Updates](docs/images/settings-about-updates.png) | ![Quick Guide](docs/images/settings-guide.png) |
 
 ---
 
@@ -204,7 +208,7 @@ dotnet run --project src\AeroPilot\AeroPilot.csproj -c Release
 To produce a self-contained `AeroPilot-Portable.zip`, `Release-Notes.txt`, `SHA256SUMS.txt` (and `AeroPilot-Setup.exe` when [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed):
 
 ```powershell
-.\packaging\build.ps1 -Version 1.0.0
+.\packaging\build.ps1 -Version 1.1.0
 ```
 
 Releases are automated via `.github/workflows/windows.yml` on tag pushes (`v*`) or manual `workflow_dispatch`.

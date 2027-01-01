@@ -84,20 +84,46 @@ internal static class Program
             settingsForm ??= new SettingsForm(settings, SaveSettings, logPath);
             settingsForm.Show();
             settingsForm.BringToFront();
+            settingsForm.Activate();
         };
         if (headless is null)
         {
             var menu = new ContextMenuStrip();
-            menu.Items.Add(T("إظهار", "Show"), null, (_, _) => { capsule.Show(); capsule.Activate(); });
+            menu.Items.Add(T("إظهار الكبسولة", "Show Capsule"), null, (_, _) => { capsule.Show(); capsule.Activate(); });
+            menu.Items.Add(T("الإعدادات", "Settings"), null, (_, _) =>
+            {
+                settingsForm ??= new SettingsForm(settings, SaveSettings, logPath);
+                settingsForm.Show();
+                settingsForm.BringToFront();
+                settingsForm.Activate();
+            });
+            menu.Items.Add(T("دليل الإرشادات", "Quick Guide"), null, (_, _) =>
+            {
+                settingsForm ??= new SettingsForm(settings, SaveSettings, logPath);
+                settingsForm.OpenGuide();
+            });
+            menu.Items.Add(T("التحقق من التحديثات", "Check for Updates"), null, (_, _) =>
+            {
+                settingsForm ??= new SettingsForm(settings, SaveSettings, logPath);
+                settingsForm.OpenAboutAndCheckUpdates();
+            });
+            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(T("خروج", "Exit"), null, (_, _) => Application.Exit());
             tray = new NotifyIcon
             {
-                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application,
+                Icon = AppIcon.Load(),
                 Text = "AeroPilot",
-                ContextMenuStrip = menu, Visible = settings.KeepInTray,
+                ContextMenuStrip = menu,
+                Visible = settings.KeepInTray,
             };
-            tray.DoubleClick += (_, _) => { capsule.Show(); capsule.Activate(); };
-            Application.ApplicationExit += (_, _) => tray.Dispose();
+            tray.DoubleClick += (_, _) =>
+            {
+                settingsForm ??= new SettingsForm(settings, SaveSettings, logPath);
+                settingsForm.Show();
+                settingsForm.BringToFront();
+                settingsForm.Activate();
+            };
+            Application.ApplicationExit += (_, _) => { tray.Visible = false; tray.Dispose(); };
         }
         // One approval channel for delete/deep/direct: the capsule
         // prompt in the GUI; headless never prompts — with --yes
@@ -699,6 +725,15 @@ internal static class Program
             Console.WriteLine(
                 $"headless: {passed}/{commands.Count} succeeded");
             return passed == commands.Count ? 0 : 1;
+        }
+
+        if (headless is null && !settings.OnboardingCompleted)
+        {
+            capsule.Shown += (_, _) =>
+            {
+                settingsForm ??= new SettingsForm(settings, SaveSettings, logPath);
+                settingsForm.OpenGuide();
+            };
         }
 
         // Daily scheduled task: check every 30 s; missed runs only on open
