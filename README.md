@@ -5,12 +5,13 @@
 <h1 align="center">AeroPilot</h1>
 
 <p align="center">
-  <strong>A fast, voice-first Windows desktop AI assistant with hybrid local execution, live bidirectional speech, and verified visual automation.</strong>
+  <strong>A fast, voice-first Windows desktop AI assistant built in C# with hybrid local execution, live bidirectional speech, and verified visual automation.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/isaac458/AeroPilot/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.0-3B9EFF?style=flat-square" alt="Release v1.1.0"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-1f6feb?style=flat-square" alt="Windows 10/11 x64">
+  <img src="https://img.shields.io/badge/language-C%23-239120?style=flat-square" alt="Built with C#">
   <img src="https://img.shields.io/badge/.NET-6.0-512BD4?style=flat-square" alt=".NET 6.0">
   <img src="https://img.shields.io/badge/UI-WebView2%20Glass-0EA5E9?style=flat-square" alt="WebView2">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3BE3A5?style=flat-square" alt="MIT License"></a>
@@ -24,7 +25,7 @@
 
 ## Overview
 
-**AeroPilot** is an open-source Windows desktop assistant engineered around a **multi-lane execution architecture**. Instead of routing every simple command through a slow screenshot loop, AeroPilot separates intent by complexity:
+**AeroPilot** is an open-source Windows desktop assistant **built in C# (.NET 6)** and engineered around a **multi-lane execution architecture**. Instead of routing every simple command through a slow screenshot loop, AeroPilot separates intent by complexity:
 
 - **Instant system commands** execute locally through Win32 and UI Automation in milliseconds.
 - **Natural voice commands** stream bidirectionally over Gemini Live and invoke typed direct tools without freezing the interface.
@@ -36,7 +37,9 @@ AeroPilot ships with a frameless, GPU-transparent floating capsule, a customizab
 
 ## Demo Preview
 
-> An animated demo poster showcasing AeroPilot's floating capsule, voice commands, compound workflows, and live themes will be added here shortly.
+<p align="center">
+  <img src="docs/images/AeroPilot-demo.gif" alt="AeroPilot Animated Demo" width="720">
+</p>
 
 ---
 
