@@ -15,14 +15,16 @@ public sealed class DirectExecutor
     private readonly ArrowOverlay? _arrow;
     private readonly AppSettings? _settings;
     private readonly Func<string, Task<bool>>? _approve;
+    private readonly CoachRunner? _coach;
     // Last app the user had us open/switch to: the named typing target
     // when the capsule holds focus (remembered hint only — an external
     // foreground app always wins, see TypeFocus).
     private string _lastTargetHint = "";
     public DirectExecutor(StageLog log, ArrowOverlay? arrow = null,
         AppSettings? settings = null,
-        Func<string, Task<bool>>? approve = null)
-    { _log = log; _arrow = arrow; _settings = settings; _approve = approve; }
+        Func<string, Task<bool>>? approve = null,
+        CoachRunner? coach = null)
+    { _log = log; _arrow = arrow; _settings = settings; _approve = approve; _coach = coach; }
 
     private async Task GlideAsync(int x, int y, string label)
     {
@@ -49,6 +51,12 @@ public sealed class DirectExecutor
                 "click_label" => await ClickLabelAsync(call.Text),
                 "scroll" => Scroll(call),
                 "shortcut_help" => ShortcutCatalog.Lookup(call.Text),
+                "explain_element" => _coach is null
+                    ? "failed: explain overlay unavailable"
+                    : await _coach.RunAsync(CoachMode.Explain, call.Text),
+                "start_coach" => _coach is null
+                    ? "failed: interactive coach unavailable"
+                    : await _coach.RunAsync(CoachMode.Coach, call.Text),
                 "excel_write" or "word_table" or "photoshop" or "video_edit" or "blockbench"
                     => await AppToolRunner.RunAsync(call.Name, call.Content, _log,
                         _settings is { AutoMode: true }),

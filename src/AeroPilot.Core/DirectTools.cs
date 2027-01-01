@@ -25,6 +25,7 @@ public static class DirectTools
         "create_file", "create_folder", "rename_file", "move_file",
         "delete_file", "delete_folder", "save_file", "format_text", "edit_text", "open_latest_download", "shortcut_help",
         "excel_write", "word_table", "photoshop", "video_edit", "blockbench",
+        "explain_element", "start_coach",
     };
 
     private static readonly HashSet<string> DestructiveKeys = new(StringComparer.OrdinalIgnoreCase)
@@ -278,6 +279,13 @@ public static class DirectTools
             }
             case "shortcut_help":
                 return new(name, Text: Get("topic"));
+            case "explain_element":
+            case "start_coach":
+            {
+                var q = Get("query").Length > 0 ? Get("query") : (userText ?? "");
+                if (q.Length == 0) { error = name + " needs query"; return null; }
+                return new(name, Text: q);
+            }
             case "delegate_task":
                 if (Get("request").Length == 0) { error = "delegate_task needs request"; return null; }
                 // The screen agent said "Done" without renaming anything.

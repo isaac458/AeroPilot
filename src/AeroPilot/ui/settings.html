@@ -1087,7 +1087,7 @@ function fmtBytes(n){
 }
 
 function renderAbout(){
-  const u=V._update||{state:'idle',current:V._appVersion||'1.1.0',latest:V._appVersion||'1.1.0',percent:0,message:'',notes:'',assetSize:0,isInstaller:!!V._isInstalled};
+  const u=V._update||{state:'idle',current:V._appVersion||'1.0.0',latest:V._appVersion||'1.0.0',percent:0,message:'',notes:'',assetSize:0,isInstaller:!!V._isInstalled};
   const st=u.state||'idle';
   const busy=st==='checking'||st==='downloading'||st==='verifying'||st==='installing';
   let badge='';
@@ -1116,13 +1116,13 @@ function renderAbout(){
 
   const hero=card('AeroPilot',T('aboutTag'),'about',`<div class="about-hero">
     <div class="about-logo"><svg viewBox="0 0 34 34" fill="none"><path d="M5 6 28 13 17.5 17.5 13 28Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="22.5" cy="22.5" r="2.6" fill="currentColor"/><circle cx="27.5" cy="27.5" r="1.8" fill="currentColor" opacity=".82"/></svg></div>
-    <div><div class="about-title">AeroPilot</div><div class="card-sub">${T('version')} v${esc(u.current||V._appVersion||'1.1.0')}</div></div>
+    <div><div class="about-title">AeroPilot</div><div class="card-sub">${T('version')} v${esc(u.current||V._appVersion||'1.0.0')}</div></div>
   </div>`);
 
   const upd=card(T('updCard'),T('updIdle'),'about',`
     <div class="upd-head">
       <div style="display:grid;gap:4px">
-        <div class="row-name" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badge||`<span class="upd-badge ok">v${esc(u.current||V._appVersion||'1.1.0')}</span>`}</div>
+        <div class="row-name" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badge||`<span class="upd-badge ok">v${esc(u.current||V._appVersion||'1.0.0')}</span>`}</div>
         <div class="row-help">${st==='available'?`${esc(T('updAvailable'))}: v${esc(u.latest)}${sz?` · ${esc(T('updSize'))}: ${sz}`:''}`:esc(T('updIdle'))}</div>
       </div>
       <div class="inline-group">${actions}</div>

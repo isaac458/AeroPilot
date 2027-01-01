@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/isaac458/AeroPilot/releases/latest"><img src="https://img.shields.io/badge/release-v1.1.0-3B9EFF?style=flat-square" alt="Release v1.1.0"></a>
+  <a href="https://github.com/isaac458/AeroPilot/releases/latest"><img src="https://img.shields.io/badge/release-v1.0.0-3B9EFF?style=flat-square" alt="Release v1.0.0"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-1f6feb?style=flat-square" alt="Windows 10/11 x64">
   <img src="https://img.shields.io/badge/language-C%23-239120?style=flat-square" alt="Built with C#">
   <img src="https://img.shields.io/badge/.NET-6.0-512BD4?style=flat-square" alt=".NET 6.0">
@@ -94,6 +94,27 @@ sequenceDiagram
     Live-->>Capsule: Voice session remains active for the next request
 ```
 
+### AI Explanation & Interactive Step-by-Step Coaching
+
+AeroPilot includes a dual desktop overlay system that explains any UI element on demand and interactively coaches you step by step without taking over your mouse:
+
+```mermaid
+flowchart TD
+    Q[User Asks<br/>Voice or Capsule] --> D{Intent Mode}
+    D -->|"What does this button do?"| E[Explain Mode<br/>1 Dynamic Glass Card]
+    D -->|"Teach me how to..."| C[Interactive Coach Mode<br/>Numbered Step Plan 1..N]
+
+    E --> M[Vision + UIA Analysis<br/>Model picks element, shape,<br/>card style & accent color]
+    C --> M
+
+    M --> O[Click-Through Overlay<br/>Bold shaded typography<br/>circle / rect / arrow / spotlight / bracket]
+    O -->|User clicks Step 1 target| N[Re-ground UIA &<br/>Advance to Step 2..N]
+    N -->|Final step clicked| Z[Completion Banner &<br/>Auto-Dismiss]
+```
+
+- **Explain Mode (`explain_element`):** Ask what any button or control does and AeroPilot locates it live on screen, chooses a fitting understated style (`glass`, `paper`, `callout`, `badge`, or `pill` paired with `circle`, `rect`, `arrow`, `spotlight`, `bracket`, or `underline`), and renders a compact, high-contrast explanation card right beside it.
+- **Interactive Coach Mode (`start_coach`):** Ask *how* to do something (for example, how to increase font size) and AeroPilot walks you through **numbered steps directly on the real app**. Clicking inside Step 1's highlighted area passes straight through to the app and automatically advances to Step 2 until all steps are complete.
+
 ---
 
 ## Key Features
@@ -112,7 +133,7 @@ sequenceDiagram
 - **Desktop App Workflows & Plugin Support:** Built-in helpers for Office (Word/Excel), paint/canvas workflows, Adobe app discovery, file operations via visible GUI menus, and a companion **Blockbench** bridge plugin.
 - **Multilingual Support:** Full **English** and **Arabic** UI with RTL/LTR layout adaptation, plus command parsing across Arabic dialects, English, French, and Spanish.
 - **In-App Updates:** Check GitHub Releases directly from **Settings → About**, download updates with a live progress bar, verify `SHA-256` checksums, install silently, and restart automatically — without opening a browser.
-- **Interactive Onboarding Guide:** Built-in step-by-step walkthrough launched automatically on first run (and replayable anytime from **About** or the system tray), paired with rotating command tips in the floating capsule.
+- **Interactive Onboarding & Live Desktop Coaching:** Includes a built-in 5-step startup walkthrough, rotating command tips in the capsule, **Explain Mode** (dynamic glass explanation cards for any button on screen), and **Interactive Coach Mode** (numbered step-by-step on-screen highlights that advance automatically as you click each real target, with model-chosen shapes, card styles, and accent colors).
 - **Taskbar & System Tray Integration:** Always visible with the AeroPilot icon in the Windows taskbar and system tray menu (Show Capsule, Settings, Quick Guide, Check for Updates, Exit).
 - **Clean Installer Permissions Wizard:** Choose startup, logging, screenshot exclusion, mouse borrowing, and approval permissions during installation, with an option to launch AeroPilot immediately upon clicking Finish. All installs start clean with no API keys and diagnostics logging off by default.
 
@@ -211,7 +232,7 @@ dotnet run --project src\AeroPilot\AeroPilot.csproj -c Release
 To produce a self-contained `AeroPilot-Portable.zip`, `Release-Notes.txt`, `SHA256SUMS.txt` (and `AeroPilot-Setup.exe` when [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed):
 
 ```powershell
-.\packaging\build.ps1 -Version 1.1.0
+.\packaging\build.ps1 -Version 1.0.0
 ```
 
 Releases are automated via `.github/workflows/windows.yml` on tag pushes (`v*`) or manual `workflow_dispatch`.

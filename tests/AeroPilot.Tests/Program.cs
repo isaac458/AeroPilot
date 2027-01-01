@@ -5720,5 +5720,45 @@ Check(!HeadlessUi.CreateWebView(headless: true),
         "v119 clean install defaults keep logging off, guide ready, and approvals on");
 }
 
+// v120: Interactive Explain & Step-by-Step Coach system.
+{
+    var ex = CoachGuide.TryDetect("ماذا يفعل هذا الزر؟");
+    Check(ex is { Mode: CoachMode.Explain }, "v120 explain intent detected ar");
+    var exEn = CoachGuide.TryDetect("What does this button do?");
+    Check(exEn is { Mode: CoachMode.Explain }, "v120 explain intent detected en");
+    var co = CoachGuide.TryDetect("قل لي كيف أكبر الخط");
+    Check(co is { Mode: CoachMode.Coach }, "v120 coach intent detected ar");
+    var coEn = CoachGuide.TryDetect("Teach me how to export a PDF");
+    Check(coEn is { Mode: CoachMode.Coach }, "v120 coach intent detected en");
+    Check(CoachGuide.TryDetect("افتح المفكرة") is null, "v120 normal command not coach");
+
+    var planJson =
+        "{\"mode\":\"coach\",\"heading\":\"تكبير الخط\",\"steps\":[" +
+        "{\"number\":1,\"title\":\"افتح قائمة الحجم\",\"body\":\"اضغط هنا لفتح خيارات حجم الخط.\",\"element_id\":12,\"target_label\":\"Font Size\",\"shape\":\"circle\",\"card_style\":\"callout\",\"accent\":\"#9B86FF\",\"x\":300,\"y\":120,\"w\":80,\"h\":32}," +
+        "{\"number\":2,\"title\":\"اختر الحجم الأكبر\",\"body\":\"اختر 18 أو 24 لتكبير النص.\",\"element_id\":0,\"target_label\":\"24\",\"shape\":\"arrow\",\"card_style\":\"badge\",\"accent\":\"#4CD4B0\",\"x\":300,\"y\":260,\"w\":64,\"h\":28}" +
+        "]}";
+    var plan = CoachGuide.ParsePlanJson(planJson, CoachMode.Coach);
+    Check(plan is not null && plan.Mode == CoachMode.Coach && plan.Steps.Count == 2 &&
+          plan.Steps[0].Shape == "circle" && plan.Steps[0].CardStyle == "callout" &&
+          plan.Steps[1].Shape == "arrow" && plan.Steps[1].CardStyle == "badge" &&
+          plan.Steps[0].AccentHex == "#9B86FF" && plan.Steps[1].AccentHex == "#4CD4B0",
+        "v120 dynamic model-chosen shape, card_style, and accent parsed");
+
+    var s1 = CoachGuide.ResolveBounds(plan!.Steps[0], 1000, 1000, uiaX: 200, uiaY: 100, uiaW: 60, uiaH: 30);
+    var s2 = CoachGuide.ResolveBounds(plan.Steps[1], 1000, 1000);
+    var sess = new CoachSession(plan with { Steps = new[] { s1, s2 } });
+    Check(sess.Current?.Number == 1 && !sess.HandleClick(800, 800) && sess.Current?.Number == 1,
+        "v120 click outside target does not advance step");
+    Check(sess.HandleClick(230, 115) && sess.Current?.Number == 2 && !sess.IsCompleted,
+        "v120 click inside step 1 advances to step 2");
+    Check(sess.HandleClick(320, 270) && sess.IsCompleted && !sess.IsActive,
+        "v120 click inside final step completes coaching tour");
+
+    var t1 = DirectTools.Parse("explain_element", new Dictionary<string, string> { ["query"] = "ماذا يفعل زر الحفظ" }, out _);
+    var t2 = DirectTools.Parse("start_coach", new Dictionary<string, string> { ["query"] = "كيف أكبر الخط" }, out _);
+    Check(t1?.Name == "explain_element" && t2?.Name == "start_coach",
+        "v120 direct tools explain_element and start_coach parse");
+}
+
 Console.WriteLine(failures == 0 ? "ALL TESTS PASSED" : $"{failures} FAILURES");
 return failures == 0 ? 0 : 1;

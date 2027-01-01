@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "1.1.0",
+    [string]$Version = "1.0.0",
     [string]$ReleaseRoot = (Join-Path (Split-Path $PSScriptRoot -Parent) "release"),
     [switch]$RequireInstaller
 )

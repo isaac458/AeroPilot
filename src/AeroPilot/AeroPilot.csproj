@@ -20,9 +20,9 @@
     <Product>AeroPilot</Product>
     <Company>AeroPilot</Company>
     <Description>Windows desktop AI assistant with fast local commands, Gemini Live voice, and visual desktop control.</Description>
-    <Version>1.1.0</Version>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
-    <FileVersion>1.1.0.0</FileVersion>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
     <ApplicationIcon>AeroPilot.ico</ApplicationIcon>
     <!-- Lets the project restore/build-check on non-Windows machines too. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>

@@ -63,6 +63,8 @@ internal static class Program
         NativeInput.RunWithoutOwnHotkeys = capsule.RunWithoutHotkeys;
         string T(string ar, string en) => settings.UiLanguage == "en" ? en : ar;
         var arrow = new ArrowOverlay(settings, log);
+        var coachOverlay = new CoachOverlay(settings, log);
+        var coach = new CoachRunner(settings, log, coachOverlay);
         SettingsForm? settingsForm = null;
         NotifyIcon? tray = null;
         void SaveSettings()
@@ -180,6 +182,7 @@ internal static class Program
         capsule.StopRequested += async () =>
         {
             if (headless is not null) return; // hotkey on hidden capsule
+            coach.Dismiss();
             await StopLiveAsync("stop_button_or_hotkey");
         };
 
@@ -507,7 +510,7 @@ internal static class Program
             {
                 NativeInput.Unrestricted = () => settings.AutoMode;
                 NativeInput.BorrowMouse = () => settings.BorrowMouse;
-                var direct = new DirectExecutor(log, arrow, settings, ask);
+                var direct = new DirectExecutor(log, arrow, settings, ask, coach);
                 client = new GeminiLiveClient(settings, log,
                     request => sessionCts.IsCancellationRequested
                         ? Task.FromResult("Stopped by the user.")
@@ -567,6 +570,14 @@ internal static class Program
         async Task<string> ExecuteTypedAsync(string text)
         {
             Journal.Event("TYPED_COMMAND", text);
+            if (headless is null && CoachGuide.TryDetect(text) is { } coachIntent)
+            {
+                capsule.SetState(CapsuleState.Work, T("راني نخدم", "Working"));
+                var guided = await coach.RunAsync(coachIntent.Mode, coachIntent.Query);
+                capsule.SetState(CapsuleState.Done, T("خلاص", "Done"));
+                capsule.SetStatus(guided);
+                return guided;
+            }
             var textClauses = Compound.SplitClauses(text);
             if (textClauses.Count >= 2)
                 return await ExecuteCompoundAsync(textClauses, text);
