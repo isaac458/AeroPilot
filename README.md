@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/isaac458/AeroPilot/releases/latest"><img src="https://img.shields.io/badge/release-v1.0.0-3B9EFF?style=flat-square" alt="Release v1.0.0"></a>
+  <a href="https://github.com/isaac458/AeroPilot/releases"><img src="https://img.shields.io/github/downloads/isaac458/AeroPilot/total?style=flat-square&color=22C55E&label=downloads" alt="Total Downloads"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-1f6feb?style=flat-square" alt="Windows 10/11 x64">
   <img src="https://img.shields.io/badge/language-C%23-239120?style=flat-square" alt="Built with C#">
   <img src="https://img.shields.io/badge/.NET-6.0-512BD4?style=flat-square" alt=".NET 6.0">
